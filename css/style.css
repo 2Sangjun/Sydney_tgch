@@ -324,7 +324,29 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -
 }
 .level-card:hover img { transform: scale(1.045); filter: saturate(1.05); }
 
-.level-card .overlay {
+/* unsolved scenes stay hazy; solved ones are sharp and stamped */
+.level-card:not(.cleared) img { filter: blur(7px) saturate(0.55) brightness(0.8); transform: scale(1.12); }
+.level-card:not(.cleared):hover img { transform: scale(1.16); filter: blur(5px) saturate(0.7) brightness(0.9); }
+.level-card.cleared .card-stars { right: 44px; top: 15px; }
+.level-card.cleared { border-color: rgba(123, 224, 168, 0.55); }
+.level-card.cleared::after {
+  content: "✓";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(123, 224, 168, 0.92);
+  color: #06210f;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+.level-card .shade {
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, transparent 30%, rgba(5, 14, 22, 0.9) 100%);

@@ -217,7 +217,7 @@
         card.innerHTML =
           '<div class="thumb">' +
           '<img src="' + lv.thumb + '" alt="' + escapeHtml(lv.name) + ' 사진" loading="lazy" decoding="async">' +
-          '<div class="overlay"></div>' +
+          '<div class="shade"></div>' +
           '<span class="card-badge"></span>' +
           '<span class="card-stars" data-stars></span>' +
           '<span class="card-meta">' +
@@ -240,6 +240,8 @@
       const badge = $(".card-badge", card);
       badge.textContent = rec ? "CLEARED" : (CATEGORIES[lv.category] || "");
       badge.classList.toggle("done", !!rec);
+      card.classList.toggle("cleared", !!rec);
+      card.setAttribute("aria-label", lv.name + (rec ? " · 클리어" : " · 미클리어"));
       $("[data-stars]", card).textContent = rec ? starString(rec.stars) : "";
     });
   }
