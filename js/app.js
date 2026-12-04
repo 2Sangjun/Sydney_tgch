@@ -12,6 +12,7 @@
   const HINT_COST = 120;
   const WRONG_COST = 25;
   const HINTS_PER_ROUND = 3;
+  const TIME_LIMIT = { 1: 300, 2: 270 }; // seconds per round (5:00 / 4:30)
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -126,7 +127,6 @@
     if (!screens[name]) return;
     activeScreen = name;
     Object.keys(screens).forEach((k) => screens[k].classList.toggle("active", k === name));
-    if (name !== "play" && typeof closeZoom === "function" && zoom && zoom.open) closeZoom();
     if (name === "levels") renderLevelGrid();
     if (name === "home") renderHomeStats();
     if (name !== "play") stopTimer();
@@ -224,6 +224,7 @@
     segmentStart: 0,
     paused: true,
     complete: false,
+    timedOut: false,
     timerId: null,
     hintTimeout: null,
     hintMarkers: [],
@@ -245,11 +246,31 @@
     hudHints: $("#hud-hints"),
     hintBtn: $("#btn-hint"),
     loading: $("#loading"),
+    timeBar: $("#time-bar"),
+    timeTrack: $("#time-track"),
   };
+
+  function roundLimit() {
+    return TIME_LIMIT[(game.level && game.level.round) || 1] || 300;
+  }
 
   function elapsed() {
     if (game.paused || game.complete) return game.accumulated;
     return game.accumulated + (Date.now() - game.segmentStart) / 1000;
+  }
+
+  function remaining() {
+    return Math.max(0, roundLimit() - elapsed());
+  }
+
+  function renderTime() {
+    const rem = remaining();
+    els.hudTime.textContent = fmtTime(rem);
+    const pct = roundLimit() > 0 ? (rem / roundLimit()) * 100 : 0;
+    els.timeBar.style.width = pct + "%";
+    els.timeTrack.classList.toggle("warn", rem <= 30 && rem > 10);
+    els.timeTrack.classList.toggle("danger", rem <= 10);
+    els.hudTime.classList.toggle("danger", rem <= 30);
   }
 
   function startTimer() {
@@ -257,9 +278,10 @@
     game.segmentStart = Date.now();
     game.paused = false;
     game.timerId = setInterval(() => {
-      els.hudTime.textContent = fmtTime(elapsed());
+      renderTime();
+      if (remaining() <= 0) timeUp();
     }, 250);
-    els.hudTime.textContent = fmtTime(elapsed());
+    renderTime();
   }
 
   function pauseTimer() {
@@ -275,7 +297,8 @@
     game.segmentStart = Date.now();
     game.paused = false;
     game.timerId = setInterval(() => {
-      els.hudTime.textContent = fmtTime(elapsed());
+      renderTime();
+      if (remaining() <= 0) timeUp();
     }, 250);
   }
 
@@ -325,6 +348,7 @@
     game.accumulated = 0;
     game.paused = true;
     game.complete = false;
+    game.timedOut = false;
     clearTimeout(game.hintTimeout);
     clearHintMarkers();
 
@@ -334,12 +358,12 @@
     show("play");
     renderLevelGrid();
     $("#play-landmark").textContent = game.level.landmark;
-    $("#play-sub").textContent = "라운드 " + game.level.round + " · " + game.level.difficulty + " · " + game.level.diffs.length + "개 차이";
+    $("#play-sub").textContent = "라운드 " + game.level.round + " · " + game.level.difficulty + " · 제한 " + fmtTime(roundLimit());
     els.markersA.innerHTML = "";
     els.markersB.innerHTML = "";
     els.fxA.innerHTML = "";
     els.fxB.innerHTML = "";
-    els.hudTime.textContent = "00:00";
+    renderTime();
     updateHud();
     renderDots();
 
@@ -382,7 +406,6 @@
     pic.addEventListener("pointerup", (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       if (!game.level || game.complete) return;
-      if (e.target.closest(".zoom-btn")) return;
       const img = pic.querySelector("img");
       const rect = img.getBoundingClientRect();
       if (!rect.width) return;
@@ -502,53 +525,80 @@
       layer.appendChild(el);
       game.hintMarkers.push(el);
     });
-    if (zoom.open) syncZoomMarkers();
 
     game.hintTimeout = setTimeout(() => {
       clearHintMarkers();
-      if (zoom.open) syncZoomMarkers();
     }, 3200);
-    toast("힌트: 흰 점선 원을 확인하세요");
   }
 
   /* ── finishing ─────────────────────────────────────────── */
+  function timeUp() {
+    if (game.complete) return;
+    game.timedOut = true;
+    pauseTimer();
+    game.complete = true;
+    game.accumulated = roundLimit();
+    renderTime();
+    toast("시간 종료! 찾은 만큼 기록합니다.", 3200);
+    audio.wrong();
+    showResultForState();
+  }
+
   function finishRound() {
+    if (game.complete) return;
     const sec = elapsed();
     pauseTimer();
     game.complete = true;
     game.accumulated = sec;
-    closeZoom();
-    els.hudTime.textContent = fmtTime(sec);
+    renderTime();
+    audio.complete();
+    showResultForState();
+  }
 
-    const timeBonus = Math.max(0, Math.round(400 - sec * 2));
-    const total = Math.max(0, Math.round(game.score + timeBonus));
+  function showResultForState() {
+    const sec = Math.min(roundLimit(), elapsed());
+    const rem = Math.max(0, roundLimit() - sec);
+    const cleared = game.found.size === game.level.diffs.length;
+    const timeBonus = Math.max(0, Math.round(rem * 2.2));
+    const total = Math.max(0, Math.round(game.score + (cleared ? timeBonus : 0)));
 
-    const par = game.level.diffs.length * 42;
     const usedHints = HINTS_PER_ROUND - game.hints;
-    let stars = 1;
-    if (usedHints === 0 && game.wrong <= 1 && sec <= par * 1.15) stars = 3;
-    else if (usedHints <= 1 && game.wrong <= 4 && sec <= par * 2) stars = 2;
+    let stars = 0;
+    if (cleared) {
+      const par = game.level.diffs.length * 40;
+      stars = 1;
+      if (usedHints === 0 && game.wrong <= 1 && sec <= par) stars = 3;
+      else if (usedHints <= 1 && game.wrong <= 4 && sec <= par * 1.8) stars = 2;
+    } else if (game.found.size >= Math.ceil(game.level.diffs.length * 0.66)) {
+      stars = 1;
+    }
 
-    const prev = store.completed[game.level.id];
-    const record = {
-      stars: Math.max(stars, prev ? prev.stars : 0),
-      score: Math.max(total, prev ? prev.score : 0),
-      time: prev ? Math.min(sec, prev.time) : sec,
-    };
-    store.completed[game.level.id] = record;
+    if (cleared) {
+      const prev = store.completed[game.level.id];
+      const record = {
+        stars: Math.max(stars, prev ? prev.stars : 0),
+        score: Math.max(total, prev ? prev.score : 0),
+        time: prev ? Math.min(sec, prev.time) : sec,
+      };
+      store.completed[game.level.id] = record;
+      store.lastIndex = Math.min(game.index + 1, LEVELS.length - 1);
+    } else {
+      store.lastIndex = game.index;
+    }
     store.totalTime += sec;
-    store.lastIndex = Math.min(game.index + 1, LEVELS.length - 1);
     saveStore();
 
-    audio.complete();
-    setTimeout(() => showResult(total, timeBonus, stars, sec), 420);
+    setTimeout(() => showResult(total, timeBonus, stars, sec), game.timedOut ? 150 : 420);
   }
 
   function showResult(total, timeBonus, stars, sec) {
     const lv = game.level;
     const last = game.index === LEVELS.length - 1;
-    $("#result-eyebrow").textContent = last ? "JOURNEY COMPLETE" : "ROUND CLEAR";
-    $("#result-title").textContent = last ? "시드니 한 바퀴 완주!" : resultTitle(stars);
+    const cleared = game.found.size === lv.diffs.length;
+    $("#result-eyebrow").textContent = cleared ? (last ? "JOURNEY COMPLETE" : "ROUND CLEAR") : "TIME UP";
+    $("#result-title").textContent = cleared
+      ? (last ? "시드니 한 바퀴 완주!" : resultTitle(stars))
+      : "시간이 끝났어요";
     $("#result-time").textContent = fmtTime(sec);
     $("#result-score").textContent = total.toLocaleString();
     $("#result-hints").textContent = String(HINTS_PER_ROUND - game.hints);
@@ -564,15 +614,20 @@
       starsEl.appendChild(s);
     }
 
-    let note = "차이 " + lv.diffs.length + "개를 모두 찾았습니다.";
-    if (timeBonus > 0) note += " 시간 보너스 +" + timeBonus;
     const usedHints = HINTS_PER_ROUND - game.hints;
+    let note = cleared
+      ? ("차이 " + lv.diffs.length + "개를 모두 찾았습니다.")
+      : ("시간 종료 · " + game.found.size + " / " + lv.diffs.length + "개를 찾았습니다.");
+    if (cleared && timeBonus > 0) note += " 시간 보너스 +" + timeBonus;
     if (usedHints > 0) note += " · 힌트 " + usedHints + "회 사용";
     if (game.wrong > 0) note += " · 잘못 클릭 " + game.wrong + "회";
     $("#result-note").textContent = note;
 
     $("#btn-next").textContent = last ? "레벨 선택으로" : "다음 라운드";
     $("#btn-next").dataset.action = last ? "levels" : "next";
+    $("#btn-next").hidden = !cleared;
+    $("#btn-retry").hidden = cleared;
+    $("#btn-retry").onclick = () => { $("#result").hidden = true; startRound(game.index); };
 
     $("#result").hidden = false;
     renderHomeStats();
@@ -623,231 +678,6 @@
     show("levels");
   });
   $("#btn-hint").addEventListener("click", useHint);
-
-  /* ── zoom viewer ───────────────────────────────────────── */
-  const zoom = {
-    open: false,
-    side: "a",
-    scale: 1,
-    x: 0,
-    y: 0,
-    baseW: 0,
-    baseH: 0,
-    pointers: new Map(),
-    moved: false,
-    lastDist: 0,
-    lastMid: null,
-    startX: 0,
-    startY: 0,
-  };
-
-  const zEls = {
-    root: $("#zoom"),
-    stage: $("#zoom-stage"),
-    wrap: $("#zoom-wrap"),
-    img: $("#zoom-img"),
-    markers: $("#zoom-markers"),
-    fx: $("#zoom-fx"),
-    scale: $("#zoom-scale"),
-  };
-
-  function openZoom(side) {
-    if (!game.level) return;
-    zoom.open = true;
-    zoom.side = side;
-    zEls.root.hidden = false;
-    zEls.img.src = side === "a" ? game.level.photo : game.level.altered;
-    setZoomSideUI();
-    layoutZoom();
-    resetZoom();
-    syncZoomMarkers();
-  }
-
-  function closeZoom() {
-    zoom.open = false;
-    zEls.root.hidden = true;
-    zoom.pointers.clear();
-  }
-
-  function setZoomSideUI() {
-    $$("[data-zoom-side]").forEach((b) => b.classList.toggle("active", b.dataset.zoomSide === zoom.side));
-  }
-
-  function layoutZoom() {
-    const stage = zEls.stage.getBoundingClientRect();
-    if (!stage.width || !stage.height || !game.level) return;
-    const aspect = game.level.width / game.level.height;
-    let w = stage.width;
-    let h = w / aspect;
-    if (h > stage.height) { h = stage.height; w = h * aspect; }
-    zoom.baseW = w;
-    zoom.baseH = h;
-    zEls.wrap.style.width = w + "px";
-    zEls.wrap.style.height = h + "px";
-  }
-
-  function applyZoom() {
-    const stage = zEls.stage.getBoundingClientRect();
-    const sw = zoom.baseW * zoom.scale;
-    const sh = zoom.baseH * zoom.scale;
-    if (sw <= stage.width) zoom.x = (stage.width - sw) / 2;
-    else zoom.x = clamp(zoom.x, stage.width - sw, 0);
-    if (sh <= stage.height) zoom.y = (stage.height - sh) / 2;
-    else zoom.y = clamp(zoom.y, stage.height - sh, 0);
-    zEls.wrap.style.transform = "translate(" + zoom.x + "px," + zoom.y + "px) scale(" + zoom.scale + ")";
-    zEls.scale.textContent = Math.round(zoom.scale * 100) + "%";
-  }
-
-  function resetZoom() {
-    zoom.scale = 1;
-    const stage = zEls.stage.getBoundingClientRect();
-    zoom.x = (stage.width - zoom.baseW) / 2;
-    zoom.y = (stage.height - zoom.baseH) / 2;
-    applyZoom();
-  }
-
-  function syncZoomMarkers() {
-    zEls.markers.innerHTML = "";
-    if (!game.level) return;
-    game.found.forEach((i) => addMarker(zEls.markers, game.level.diffs[i]));
-    if (game.hintDiff >= 0 && game.hintMarkers.length) {
-      const d = game.level.diffs[game.hintDiff];
-      const el = document.createElement("div");
-      el.className = "marker hint";
-      el.style.setProperty("--mx", d.x);
-      el.style.setProperty("--my", d.y);
-      el.style.setProperty("--mr", d.r);
-      zEls.markers.appendChild(el);
-    }
-  }
-
-  function zoomPointToNorm(clientX, clientY) {
-    const rect = zEls.img.getBoundingClientRect();
-    return {
-      x: (clientX - rect.left) / rect.width,
-      y: (clientY - rect.top) / rect.height,
-    };
-  }
-
-  function markInZoom(clientX, clientY) {
-    if (!game.level || game.complete) return;
-    const p = zoomPointToNorm(clientX, clientY);
-    if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return;
-    const before = game.found.size;
-    handleGuess(p.x, p.y, zEls.wrap);
-    if (game.found.size > before) {
-      syncZoomMarkers();
-    } else {
-      const mark = document.createElement("span");
-      mark.className = "click-x";
-      mark.style.left = (p.x * 100) + "%";
-      mark.style.top = (p.y * 100) + "%";
-      zEls.fx.appendChild(mark);
-      setTimeout(() => mark.remove(), 750);
-    }
-  }
-
-  zEls.stage.addEventListener("wheel", (e) => {
-    if (!zoom.open) return;
-    e.preventDefault();
-    const stage = zEls.stage.getBoundingClientRect();
-    const factor = Math.exp(-e.deltaY * 0.0015);
-    const next = clamp(zoom.scale * factor, 1, 6);
-    const k = next / zoom.scale;
-    const mx = e.clientX - stage.left;
-    const my = e.clientY - stage.top;
-    zoom.x = mx - (mx - zoom.x) * k;
-    zoom.y = my - (my - zoom.y) * k;
-    zoom.scale = next;
-    applyZoom();
-  }, { passive: false });
-
-  zEls.stage.addEventListener("pointerdown", (e) => {
-    if (!zoom.open) return;
-    try { zEls.stage.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events */ }
-    zoom.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    zoom.moved = false;
-    if (zoom.pointers.size === 1) {
-      zoom.startX = e.clientX;
-      zoom.startY = e.clientY;
-    }
-    if (zoom.pointers.size === 2) {
-      const pts = Array.from(zoom.pointers.values());
-      zoom.lastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      zoom.lastMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-    }
-  });
-
-  zEls.stage.addEventListener("pointermove", (e) => {
-    if (!zoom.open || !zoom.pointers.has(e.pointerId)) return;
-    const prev = zoom.pointers.get(e.pointerId);
-    const dx = e.clientX - prev.x;
-    const dy = e.clientY - prev.y;
-    zoom.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (zoom.pointers.size === 1) {
-      if (Math.hypot(e.clientX - zoom.startX, e.clientY - zoom.startY) > 6) zoom.moved = true;
-      if (zoom.moved) {
-        zoom.x += dx;
-        zoom.y += dy;
-        applyZoom();
-      }
-    } else if (zoom.pointers.size === 2) {
-      zoom.moved = true;
-      const pts = Array.from(zoom.pointers.values());
-      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-      if (zoom.lastDist > 0) {
-        const stage = zEls.stage.getBoundingClientRect();
-        const next = clamp(zoom.scale * (dist / zoom.lastDist), 1, 6);
-        const k = next / zoom.scale;
-        zoom.x = (mid.x - stage.left) - ((mid.x - stage.left) - zoom.x) * k;
-        zoom.y = (mid.y - stage.top) - ((mid.y - stage.top) - zoom.y) * k;
-        zoom.x += mid.x - zoom.lastMid.x;
-        zoom.y += mid.y - zoom.lastMid.y;
-        zoom.scale = next;
-        applyZoom();
-      }
-      zoom.lastDist = dist;
-      zoom.lastMid = mid;
-    }
-  });
-
-  function endPointer(e) {
-    if (!zoom.open) return;
-    const wasSingle = zoom.pointers.size === 1;
-    zoom.pointers.delete(e.pointerId);
-    if (zoom.pointers.size < 2) zoom.lastDist = 0;
-    if (wasSingle && !zoom.moved && e.type === "pointerup") markInZoom(e.clientX, e.clientY);
-  }
-  zEls.stage.addEventListener("pointerup", endPointer);
-  zEls.stage.addEventListener("pointercancel", endPointer);
-
-  zEls.stage.addEventListener("dblclick", resetZoom);
-  $("#zoom-close").addEventListener("click", closeZoom);
-  $("#zoom-reset").addEventListener("click", resetZoom);
-  $$("[data-zoom-side]").forEach((b) => {
-    b.addEventListener("click", () => {
-      zoom.side = b.dataset.zoomSide;
-      zEls.img.src = zoom.side === "a" ? game.level.photo : game.level.altered;
-      setZoomSideUI();
-      syncZoomMarkers();
-    });
-  });
-  $$(".zoom-btn").forEach((b) => b.addEventListener("click", (e) => {
-    e.stopPropagation();
-    openZoom(b.dataset.zoom);
-  }));
-  $("#btn-zoom-toggle").addEventListener("click", () => openZoom("a"));
-  window.addEventListener("resize", () => {
-    if (!zoom.open) return;
-    const s = zoom.scale, x = zoom.x, y = zoom.y;
-    layoutZoom();
-    zoom.scale = s;
-    zoom.x = x;
-    zoom.y = y;
-    applyZoom();
-  });
 
   /* ── settings ──────────────────────────────────────────── */
   const settings = $("#settings");
@@ -918,7 +748,6 @@
   /* ── keyboard ──────────────────────────────────────────── */
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if (zoom.open) { closeZoom(); return; }
       if (!settings.hidden) { settings.hidden = true; return; }
       if (!$("#result").hidden) { $("#result").hidden = true; show("levels"); return; }
       if (!$("#pause").hidden) { $("#pause").hidden = true; resumeTimer(); return; }
@@ -928,7 +757,7 @@
       }
       return;
     }
-    if (activeScreen !== "play" || zoom.open) return;
+    if (activeScreen !== "play") return;
     if (e.key === "h" || e.key === "H") useHint();
   });
 

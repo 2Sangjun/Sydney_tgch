@@ -22,7 +22,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,10 +51,21 @@ def load_rgb(path: Path, width: int = TARGET_W) -> Image.Image:
     return img
 
 
-def ellipse_mask(w: int, h: int, cx: float, cy: float, rx: float, ry: float, feather: float) -> np.ndarray:
+def ellipse_mask(w: int, h: int, cx: float, cy: float, rx: float, ry: float, feather: float,
+                 rng: random.Random | None = None) -> np.ndarray:
+    """Irregular, softly-edged region so edits read like objects rather than circles."""
     yy, xx = np.mgrid[0:h, 0:w]
-    d = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
-    m = np.clip(1.6 - d, 0.0, 1.0)
+    mod = np.ones_like(xx)
+    if rng is not None:
+        ang = np.arctan2((yy - cy) / ry, (xx - cx) / rx)
+        mod = (
+            1.0
+            + 0.20 * np.sin(3 * ang + rng.uniform(0, math.tau))
+            + 0.13 * np.sin(5 * ang + rng.uniform(0, math.tau))
+            + 0.07 * np.sin(9 * ang + rng.uniform(0, math.tau))
+        )
+    d = (((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) / (mod * mod)
+    m = np.clip(1.35 - d, 0.0, 1.0)
     if feather > 0:
         m = ndimage.gaussian_filter(m.astype(np.float32), feather)
     return np.clip(m, 0.0, 1.0)
@@ -92,42 +103,77 @@ def is_water(rgb: np.ndarray, cx: int, cy: int, r: int, h: int) -> bool:
 # difference effects
 # --------------------------------------------------------------------------- #
 def fx_hue(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
+    """Shift hue/saturation while keeping texture (looks like object recolor)."""
     pil = Image.fromarray(img.astype(np.uint8)).convert("HSV")
     hsv = np.asarray(pil).astype(np.int16)
-    delta = int(rng.choice([-1, 1]) * rng.randint(18, 34) * strength)
+    delta = int(rng.choice([-1, 1]) * rng.randint(26, 52) * strength)
     hsv[..., 0] = (hsv[..., 0] + delta) % 256
-    hsv[..., 1] = np.clip(hsv[..., 1] * (1 + 0.15 * strength), 0, 255)
+    hsv[..., 1] = np.clip(hsv[..., 1] * (1.0 + rng.uniform(0.08, 0.28) * strength), 0, 255)
     out = np.asarray(Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")).astype(np.float32)
     return blend(img, out, mask)
 
 
 def fx_saturation(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
     hsv = np.asarray(Image.fromarray(img.astype(np.uint8)).convert("HSV")).astype(np.float32)
-    factor = 0.12 if rng.random() < 0.5 else 1.0 + 0.75 * strength
+    factor = rng.uniform(0.05, 0.25) if rng.random() < 0.5 else 1.0 + rng.uniform(0.7, 1.2) * strength
     hsv[..., 1] = np.clip(hsv[..., 1] * factor, 0, 255)
     out = np.asarray(Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")).astype(np.float32)
     return blend(img, out, mask)
 
 
 def fx_value(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
-    shift = rng.choice([-1, 1]) * (30 + 16 * strength)
-    out = np.clip(img + shift, 0, 255)
+    """Brighten/darken a local object area (like light/shadow change)."""
+    shift = rng.choice([-1, 1]) * (38 + 22 * strength)
+    out = img.copy()
+    out = np.clip(out + shift, 0, 255)
+    # keep color balance a bit to feel natural
+    tint = np.array([rng.uniform(-10, 10), rng.uniform(-10, 10), rng.uniform(-10, 10)], dtype=np.float32)
+    out = np.clip(out + tint, 0, 255)
     return blend(img, out, mask)
 
 
-def fx_blur(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
-    radius = 4.0 + 3.0 * strength
-    out = np.asarray(Image.fromarray(img.astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius))).astype(np.float32)
+def fx_color_swap(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
+    """Swap/tint channels for a clear but natural-looking local color change."""
+    out = img.copy()
+    order = rng.choice([(2, 1, 0), (0, 2, 1), (1, 0, 2), (2, 0, 1)])
+    swapped = out[..., list(order)]
+    mix = rng.uniform(0.45, 0.75) * strength
+    out = out * (1 - mix) + swapped * mix
+    out = np.clip(out * rng.uniform(0.92, 1.08) + rng.uniform(-8, 8), 0, 255)
     return blend(img, out, mask)
 
 
-def fx_remove(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
-    """Median-filter the area so small objects melt into the background."""
-    size = int(rng.choice([15, 19, 23]))
-    out = np.asarray(Image.fromarray(img.astype(np.uint8)).filter(ImageFilter.MedianFilter(size))).astype(np.float32)
-    # a gentle tone match avoids a visible smudge
-    noise = np.random.default_rng(rng.randint(0, 10**6)).normal(0, 2.2, img.shape).astype(np.float32)
-    out = np.clip(out + noise, 0, 255)
+def fx_clone(img: np.ndarray, mask: np.ndarray, cx: int, cy: int, r: int,
+             rng: random.Random, strength: float) -> np.ndarray:
+    """Copy a nearby patch over the target to 'remove/change' an object cleanly."""
+    h, w = img.shape[:2]
+    angle = rng.uniform(0, math.tau)
+    dist = r * rng.uniform(1.7, 2.6)
+    dx = int(math.cos(angle) * dist)
+    dy = int(math.sin(angle) * dist)
+    # source patch center
+    sx = min(max(cx + dx, r), w - r - 1)
+    sy = min(max(cy + dy, r), h - r - 1)
+    if abs(sx - cx) < r * 0.8 and abs(sy - cy) < r * 0.8:
+        sx = min(max(cx - dx, r), w - r - 1)
+        sy = min(max(cy - dy, r), h - r - 1)
+
+    x0, x1 = cx - r, cx + r
+    y0, y1 = cy - r, cy + r
+    sx0, sx1 = sx - r, sx + r
+    sy0, sy1 = sy - r, sy + r
+
+    patch = img[sy0:sy1, sx0:sx1].copy()
+    if patch.shape[:2] != (r * 2, r * 2):
+        return fx_value(img, mask, rng, strength)
+    # slight tone match so it blends as real scene content
+    src_mean = img[y0:y1, x0:x1].reshape(-1, 3).mean(axis=0)
+    pat_mean = patch.reshape(-1, 3).mean(axis=0)
+    patch = np.clip(patch + (src_mean - pat_mean) * 0.35, 0, 255)
+
+    out = img.copy()
+    out[y0:y1, x0:x1] = patch
+    # use a slightly tighter mask edge so it reads as an object change, not a blurry blob
     return blend(img, out, mask)
 
 
@@ -208,25 +254,30 @@ def place_regions(w: int, h: int, count: int, radius_range: tuple[int, int],
 # --------------------------------------------------------------------------- #
 def choose_effect(cx: int, cy: int, r: int, rgb: np.ndarray, gray: np.ndarray,
                   rng: random.Random, strength: float) -> tuple[str, str]:
-    """Return (effect, sprite_kind)."""
+    """Return (effect, sprite_kind). Focus on color/object composition changes."""
     sky = is_sky(rgb, cx, cy, r, rgb.shape[0])
     water = is_water(rgb, cx, cy, r, rgb.shape[0])
     spread = local_std(gray, cx, cy, r)
     roll = rng.random()
 
-    if sky and spread < 26 and roll < 0.30:
+    # Keep "add" only as an occasional clear object addition in plain sky/water.
+    if sky and spread < 22 and roll < 0.18:
         return "add", "bird"
-    if water and spread < 34 and roll < 0.32:
+    if water and spread < 28 and roll < 0.18:
         return "add", "boat"
-    if spread < 34 and roll < 0.52:
-        return "remove", ""
-    if roll < 0.72:
+
+    # Prefer clean object-like edits over blur/smudge.
+    if spread < 30:
+        return rng.choice(["clone", "value", "color_swap", "hue"]), ""
+    if roll < 0.32:
         return "hue", ""
-    if roll < 0.82:
+    if roll < 0.52:
+        return "color_swap", ""
+    if roll < 0.72:
+        return "value", ""
+    if roll < 0.88:
         return "saturation", ""
-    if roll < 0.92:
-        return "blur", ""
-    return "value", ""
+    return "clone", ""
 
 
 def build_round(img: Image.Image, rnd: int, rng: random.Random) -> tuple[np.ndarray, np.ndarray, list[dict]]:
@@ -235,28 +286,28 @@ def build_round(img: Image.Image, rnd: int, rng: random.Random) -> tuple[np.ndar
     gray = np.asarray(img.convert("L")).astype(np.float32)
     h, w = gray.shape
     regions = place_regions(w, h, DIFFS_PER_ROUND, cfg["radius"], gray, rng)
-    target_mean = 34 if rnd == 1 else 27
+    target_mean = 42 if rnd == 1 else 34
 
     out = base.copy()
     diffs: list[dict] = []
     for cx, cy, r in regions:
         effect, kind = choose_effect(cx, cy, r, base.astype(np.uint8), gray, rng, cfg["strength"])
         rx, ry = r, r * rng.uniform(1.05, 1.3)
-        feather = r * 0.42
-        mask = ellipse_mask(w, h, cx, cy, rx, ry, feather)
+        feather = r * 0.18
+        mask = ellipse_mask(w, h, cx, cy, rx, ry, feather, rng)
         weight = max(mask.sum(), 1.0)
 
         def apply(src: np.ndarray, strength: float) -> np.ndarray:
             if effect == "add":
                 return fx_add_object(src, mask, cx, cy, int(r * 0.9), kind, rng, strength)
-            if effect == "remove":
-                return fx_remove(src, mask, rng, strength)
+            if effect == "clone":
+                return fx_clone(src, mask, cx, cy, r, rng, strength)
             if effect == "hue":
                 return fx_hue(src, mask, rng, strength)
+            if effect == "color_swap":
+                return fx_color_swap(src, mask, rng, strength)
             if effect == "saturation":
                 return fx_saturation(src, mask, rng, strength)
-            if effect == "blur":
-                return fx_blur(src, mask, rng, strength)
             return fx_value(src, mask, rng, strength)
 
         out = apply(out, cfg["strength"])
@@ -266,22 +317,19 @@ def build_round(img: Image.Image, rnd: int, rng: random.Random) -> tuple[np.ndar
             d = np.abs(src - base).sum(axis=2)
             return float((d * mask).sum() / weight)
 
-        for _ in range(3):
+        for _ in range(4):
             if region_delta(out) >= target_mean:
                 break
-            if effect in ("hue", "saturation", "blur", "value"):
-                out = apply(out, 1.6)
-            else:
-                # removal / added sprite ended up too subtle: add a clear tone shift
-                shift = float(rng.choice([-1, 1])) * 36
-                toned = np.clip(out + shift, 0, 255)
-                out = blend(out, toned, mask)
+            # strengthen the same kind of edit instead of layering a flat tone blob
+            if effect in ("add", "clone"):
+                out = fx_color_swap(out, mask, rng, 1.8)
+            out = apply(out, 1.8)
 
-        # hue/saturation edits do nothing on grey areas - guarantee visibility
+        # guarantee visibility without creating a blurry smudge
         if region_delta(out) < target_mean:
-            shift = float(rng.choice([-1, 1])) * 34
-            toned = np.clip(out + shift, 0, 255)
-            out = blend(out, toned, mask)
+            out = fx_color_swap(out, mask, rng, 1.6)
+        if region_delta(out) < target_mean:
+            out = fx_value(out, mask, rng, 1.7)
 
         diffs.append({
             "x": round(cx / w, 5),

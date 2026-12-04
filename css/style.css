@@ -408,6 +408,26 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -
 .hud-item { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .hud-item span { font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 .hud-item strong { font-family: var(--font-serif); font-size: clamp(16px, 1.8vw, 20px); font-variant-numeric: tabular-nums; }
+.hud-item.time strong { font-size: clamp(18px, 2vw, 24px); }
+.hud-item strong.danger { color: var(--coral); animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.45; } }
+
+.time-track {
+  height: 6px;
+  margin: -2px 0 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.07);
+}
+.time-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--teal), var(--sand));
+  transition: width 0.25s linear, background 0.3s ease;
+}
+.time-track.warn .time-fill { background: linear-gradient(90deg, #ffb36b, #ff7a68); }
+.time-track.danger .time-fill { background: var(--coral); }
 
 .diff-bar {
   display: flex;
@@ -860,19 +880,21 @@ kbd {
 @media (max-width: 760px) {
   :root { --topbar-h: 56px; }
   .main { padding-top: 14px; }
-  .board { grid-template-columns: 1fr; }
+  .board { grid-template-columns: 1fr; gap: 12px; }
   .board-divider { display: none; }
   .play-hud { gap: 12px; }
   .play-hud .hud-item:nth-child(2) { display: none; }
+  .play-hud .hud-item.time strong { font-size: 18px; }
   .hero-stats { gap: 22px; }
   .section-head { align-items: flex-start; flex-direction: column; }
   .level-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
   .level-card .landmark { font-size: 14px; }
-  .only-mobile { display: inline-flex !important; }
-  .zoom-btn { opacity: 1; }
+  .panel figcaption { display: none; }
+  .pic { border-radius: 12px; }
   .play-foot { justify-content: space-between; }
   .foot-note { display: none; }
-  .zoom-bar .zoom-scale, .zoom-bar .btn { display: none; }
+  .diff-bar { padding: 8px 12px; margin-bottom: 10px; }
+  .diff-hintline { font-size: 12px; }
 }
 
 @media (max-width: 420px) {
