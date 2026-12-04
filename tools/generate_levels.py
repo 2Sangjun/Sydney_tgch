@@ -1,16 +1,26 @@
-"""Generate spot-the-difference pairs from the downloaded landmark photos.
+"""Generate spot-the-difference pairs from the downloaded photos.
 
-Usage: python tools/generate_levels.py
+Usage: python tools/generate_levels.py [--force] [slug ...]
+       (levels whose photo is unchanged are reused from tools/level_cache)
 
-For every photo two rounds are produced:
-  * round 1 -> medium difficulty
-  * round 2 -> hard difficulty
+Unlike a random-blob approach, differences are built from *real objects*:
 
-Outputs
-  assets/levels/<id>-a.jpg / -b.jpg   (1400px wide pair)
-  assets/thumbs/<id>.jpg              (level-select thumbnail)
-  data/levels.js                      (window.LEVELS = [...])
-  data/credits.js                     (window.CREDITS = [...])
+  1. YOLOv8-seg (COCO) finds named objects - people, boats, birds, cups, cakes...
+  2. FastSAM finds class-agnostic things - towels, windows, pastries, souvenirs...
+     Both run on the whole photo and on enlarged crops so small objects count.
+  3. Each chosen object is edited through its own mask:
+       remove   - the object is inpainted away
+       add      - the object is cloned into a compatible spot nearby
+       move     - removed here, re-appears somewhere else
+       recolor  - hue/chroma of just that object changes
+
+Photo n=1 becomes a "보통" round and n=2 an "어려움" round (smaller objects,
+subtler edits). Outputs
+
+  assets/levels/<id>-a.jpg / -b.jpg   1400px wide pair
+  assets/thumbs/<id>.jpg              level-select thumbnail
+  data/levels.js                      window.LEVELS / window.CATEGORIES
+  data/credits.js                     window.CREDITS
 """
 
 from __future__ import annotations
@@ -18,427 +28,551 @@ from __future__ import annotations
 import json
 import math
 import random
+import sys
 import zlib
+from dataclasses import dataclass, field
 from pathlib import Path
 
+import cv2
 import numpy as np
-from PIL import Image, ImageDraw
-from scipy import ndimage
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from catalog import CATEGORIES, SUBJECTS  # noqa: E402
+from yolo_seg import MODEL_PATH, Detection, Segmenter, detect_tiled, load_image  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PHOTO_DIR = ROOT / "assets" / "photos"
 LEVEL_DIR = ROOT / "assets" / "levels"
+CACHE_DIR = ROOT / "tools" / "level_cache"
 THUMB_DIR = ROOT / "assets" / "thumbs"
 DATA_DIR = ROOT / "data"
 META_PATH = ROOT / "tools" / "image_meta.json"
+SAM_PATH = MODEL_PATH.with_name("fastsam_s.onnx")
 
 TARGET_W = 1400
+MIN_DIFFS = 4  # rounds with fewer differences are not shipped
 DIFFS_PER_ROUND = 6
+JPEG = [cv2.IMWRITE_JPEG_QUALITY, 84, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 1]
 
 DIFFICULTY = {
-    1: {"label": "보통", "radius": (32, 46), "strength": 1.0, "seed": 11},
-    2: {"label": "어려움", "radius": (24, 36), "strength": 0.72, "seed": 29},
+    1: {"label": "보통", "min_area": 0.0007, "max_area": 0.030, "min_frac": 0.42, "hue": (34, 70),
+        "weights": {"remove": 0.30, "add": 0.25, "move": 0.15, "recolor": 0.30}, "seed": 11},
+    2: {"label": "어려움", "min_area": 0.00030, "max_area": 0.018, "min_frac": 0.30, "hue": (24, 44),
+        "weights": {"remove": 0.28, "add": 0.24, "move": 0.28, "recolor": 0.20}, "seed": 29},
+}
+
+LABEL_KO = {
+    "person": "사람", "bicycle": "자전거", "car": "자동차", "motorcycle": "오토바이", "airplane": "비행기",
+    "bus": "버스", "train": "기차", "truck": "트럭", "boat": "보트", "traffic light": "신호등",
+    "fire hydrant": "소화전", "stop sign": "표지판", "parking meter": "주차 미터기", "bench": "벤치",
+    "bird": "새", "cat": "고양이", "dog": "강아지", "horse": "말", "backpack": "배낭", "umbrella": "우산",
+    "handbag": "가방", "tie": "넥타이", "suitcase": "여행 가방", "frisbee": "원반", "skis": "스키",
+    "snowboard": "스노보드", "sports ball": "공", "kite": "연", "baseball bat": "배트", "skateboard": "스케이트보드",
+    "surfboard": "서프보드", "tennis racket": "라켓", "bottle": "병", "wine glass": "와인잔", "cup": "컵",
+    "fork": "포크", "knife": "칼", "spoon": "숟가락", "bowl": "그릇", "banana": "바나나", "apple": "사과",
+    "sandwich": "샌드위치", "orange": "오렌지", "broccoli": "브로콜리", "carrot": "당근", "hot dog": "핫도그",
+    "pizza": "피자", "donut": "도넛", "cake": "케이크", "chair": "의자", "couch": "소파", "potted plant": "화분",
+    "bed": "침대", "dining table": "테이블", "tv": "TV", "laptop": "노트북", "cell phone": "휴대폰",
+    "book": "책", "clock": "시계", "vase": "꽃병", "scissors": "가위", "teddy bear": "곰 인형",
+    "object": "물체",
 }
 
 
 # --------------------------------------------------------------------------- #
-# helpers
+# candidates
 # --------------------------------------------------------------------------- #
-def load_rgb(path: Path, width: int = TARGET_W) -> Image.Image:
-    img = Image.open(path).convert("RGB")
-    if img.width != width:
-        img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
-    return img
+@dataclass(eq=False)
+class Cand:
+    mask: np.ndarray
+    box: tuple[int, int, int, int]
+    name: str
+    source: str  # "yolo" | "sam"
+    conf: float
+    area: int
+    ring_contrast: float = 0.0
+    used: bool = False
+    label: str = field(init=False)
+
+    def __post_init__(self) -> None:
+        # the COCO classifier is unreliable on food / souvenirs: only name an
+        # object when it is confident, otherwise stay generic
+        trusted = self.source == "yolo" and self.conf >= 0.5
+        self.label = LABEL_KO.get(self.name, "물체") if trusted else "물체"
 
 
-def ellipse_mask(w: int, h: int, cx: float, cy: float, rx: float, ry: float, feather: float,
-                 rng: random.Random | None = None) -> np.ndarray:
-    """Irregular, softly-edged region so edits read like objects rather than circles."""
-    yy, xx = np.mgrid[0:h, 0:w]
-    mod = np.ones_like(xx)
-    if rng is not None:
-        ang = np.arctan2((yy - cy) / ry, (xx - cx) / rx)
-        mod = (
-            1.0
-            + 0.20 * np.sin(3 * ang + rng.uniform(0, math.tau))
-            + 0.13 * np.sin(5 * ang + rng.uniform(0, math.tau))
-            + 0.07 * np.sin(9 * ang + rng.uniform(0, math.tau))
-        )
-    d = (((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) / (mod * mod)
-    m = np.clip(1.35 - d, 0.0, 1.0)
-    if feather > 0:
-        m = ndimage.gaussian_filter(m.astype(np.float32), feather)
-    return np.clip(m, 0.0, 1.0)
+def ellipse(k: int) -> np.ndarray:
+    k = max(1, int(k)) | 1
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
 
 
-def blend(base: np.ndarray, changed: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    m = mask[..., None]
-    return np.clip(base * (1 - m) + changed * m, 0, 255)
+def ring_of(mask: np.ndarray, grow: int) -> np.ndarray:
+    return (cv2.dilate(mask, ellipse(grow * 2 + 1)) > 0) & (mask == 0)
 
 
-def local_std(gray: np.ndarray, cx: int, cy: int, r: int) -> float:
-    y0, y1 = max(0, cy - r), min(gray.shape[0], cy + r)
-    x0, x1 = max(0, cx - r), min(gray.shape[1], cx + r)
-    return float(gray[y0:y1, x0:x1].std())
+def solidity(mask: np.ndarray) -> float:
+    cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not cnts:
+        return 0.0
+    c = max(cnts, key=cv2.contourArea)
+    hull = cv2.contourArea(cv2.convexHull(c))
+    return cv2.contourArea(c) / hull if hull > 0 else 0.0
 
 
-def region_colors(rgb: np.ndarray, cx: int, cy: int, r: int) -> tuple[float, float, float]:
-    y0, y1 = max(0, cy - r), min(rgb.shape[0], cy + r)
-    x0, x1 = max(0, cx - r), min(rgb.shape[1], cx + r)
-    patch = rgb[y0:y1, x0:x1].reshape(-1, 3).astype(np.float32)
-    return tuple(patch.mean(axis=0))
+_models: dict[str, Segmenter] = {}
 
 
-def is_sky(rgb: np.ndarray, cx: int, cy: int, r: int, h: int) -> bool:
-    mr, mg, mb = region_colors(rgb, cx, cy, r)
-    return cy < h * 0.55 and mb > 120 and mb >= mr and mb >= mg - 4
+def models() -> tuple[Segmenter, Segmenter]:
+    if not _models:
+        _models["yolo"] = Segmenter()
+        _models["sam"] = Segmenter(SAM_PATH, nc=1)
+    return _models["yolo"], _models["sam"]
 
 
-def is_water(rgb: np.ndarray, cx: int, cy: int, r: int, h: int) -> bool:
-    mr, mg, mb = region_colors(rgb, cx, cy, r)
-    return cy > h * 0.45 and mb > 70 and mb >= mr - 6
+# search gets looser level by level until enough objects are found
+TIERS = [
+    {"min": 1.0, "max": 1.0, "bw": 0.30, "bh": 0.42, "yolo": 0.30, "sam": 0.45, "contrast": 20, "solid": 0.58, "tol": 26.0, "thr": 1.0},
+    {"min": 0.6, "max": 3.0, "bw": 0.45, "bh": 0.60, "yolo": 0.22, "sam": 0.35, "contrast": 12, "solid": 0.45, "tol": 38.0, "thr": 0.8},
+    {"min": 0.4, "max": 6.0, "bw": 0.60, "bh": 0.80, "yolo": 0.15, "sam": 0.28, "contrast": 8, "solid": 0.35, "tol": 60.0, "thr": 0.65},
+]
 
 
-# --------------------------------------------------------------------------- #
-# difference effects
-# --------------------------------------------------------------------------- #
-def fx_hue(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
-    """Shift hue/saturation while keeping texture (looks like object recolor)."""
-    pil = Image.fromarray(img.astype(np.uint8)).convert("HSV")
-    hsv = np.asarray(pil).astype(np.int16)
-    delta = int(rng.choice([-1, 1]) * rng.randint(26, 52) * strength)
-    hsv[..., 0] = (hsv[..., 0] + delta) % 256
-    hsv[..., 1] = np.clip(hsv[..., 1] * (1.0 + rng.uniform(0.08, 0.28) * strength), 0, 255)
-    out = np.asarray(Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")).astype(np.float32)
-    return blend(img, out, mask)
-
-
-def fx_saturation(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
-    hsv = np.asarray(Image.fromarray(img.astype(np.uint8)).convert("HSV")).astype(np.float32)
-    factor = rng.uniform(0.05, 0.25) if rng.random() < 0.5 else 1.0 + rng.uniform(0.7, 1.2) * strength
-    hsv[..., 1] = np.clip(hsv[..., 1] * factor, 0, 255)
-    out = np.asarray(Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")).astype(np.float32)
-    return blend(img, out, mask)
-
-
-def fx_value(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
-    """Brighten/darken a local object area (like light/shadow change)."""
-    shift = rng.choice([-1, 1]) * (38 + 22 * strength)
-    out = img.copy()
-    out = np.clip(out + shift, 0, 255)
-    # keep color balance a bit to feel natural
-    tint = np.array([rng.uniform(-10, 10), rng.uniform(-10, 10), rng.uniform(-10, 10)], dtype=np.float32)
-    out = np.clip(out + tint, 0, 255)
-    return blend(img, out, mask)
-
-
-def fx_color_swap(img: np.ndarray, mask: np.ndarray, rng: random.Random, strength: float) -> np.ndarray:
-    """Swap/tint channels for a clear but natural-looking local color change."""
-    out = img.copy()
-    order = rng.choice([(2, 1, 0), (0, 2, 1), (1, 0, 2), (2, 0, 1)])
-    swapped = out[..., list(order)]
-    mix = rng.uniform(0.45, 0.75) * strength
-    out = out * (1 - mix) + swapped * mix
-    out = np.clip(out * rng.uniform(0.92, 1.08) + rng.uniform(-8, 8), 0, 255)
-    return blend(img, out, mask)
-
-
-def fx_clone(img: np.ndarray, mask: np.ndarray, cx: int, cy: int, r: int,
-             rng: random.Random, strength: float) -> np.ndarray:
-    """Copy a nearby patch over the target to 'remove/change' an object cleanly."""
+def to_cand(d: Detection, source: str, img: np.ndarray, cfg: dict, tier: dict) -> Cand | None:
     h, w = img.shape[:2]
-    angle = rng.uniform(0, math.tau)
-    dist = r * rng.uniform(1.7, 2.6)
-    dx = int(math.cos(angle) * dist)
-    dy = int(math.sin(angle) * dist)
-    # source patch center
-    sx = min(max(cx + dx, r), w - r - 1)
-    sy = min(max(cy + dy, r), h - r - 1)
-    if abs(sx - cx) < r * 0.8 and abs(sy - cy) < r * 0.8:
-        sx = min(max(cx - dx, r), w - r - 1)
-        sy = min(max(cy - dy, r), h - r - 1)
+    x, y, bw, bh = d.box
+    area = int(np.count_nonzero(d.mask))
+    frac = area / (w * h)
+    if not (cfg["min_area"] * tier["min"] <= frac <= min(0.2, cfg["max_area"] * tier["max"])):
+        return None
+    if bw < 12 or bh < 12 or bw > tier["bw"] * w or bh > tier["bh"] * h:
+        return None
+    if x < 3 or y < 3 or x + bw > w - 3 or y + bh > h - 3:
+        return None
+    if solidity(d.mask) < tier["solid"]:
+        return None
+    ring = ring_of(d.mask, 10)
+    if ring.sum() < 20:
+        return None
+    inside = img[d.mask > 0].mean(axis=0)
+    outside = img[ring].mean(axis=0)
+    contrast = float(np.linalg.norm(inside - outside))
+    if source == "sam" and contrast < tier["contrast"]:
+        return None
+    return Cand(d.mask, d.box, d.class_name, source, d.confidence, area, contrast)
 
-    x0, x1 = cx - r, cx + r
-    y0, y1 = cy - r, cy + r
-    sx0, sx1 = sx - r, sx + r
-    sy0, sy1 = sy - r, sy + r
 
-    patch = img[sy0:sy1, sx0:sx1].copy()
-    if patch.shape[:2] != (r * 2, r * 2):
-        return fx_value(img, mask, rng, strength)
-    # slight tone match so it blends as real scene content
-    src_mean = img[y0:y1, x0:x1].reshape(-1, 3).mean(axis=0)
-    pat_mean = patch.reshape(-1, 3).mean(axis=0)
-    patch = np.clip(patch + (src_mean - pat_mean) * 0.35, 0, 255)
+def gather(img: np.ndarray, cfg: dict, tier: dict) -> list[Cand]:
+    yolo, sam = models()
+    out: list[Cand] = []
+    for d in detect_tiled(yolo, img, conf=tier["yolo"]):
+        c = to_cand(d, "yolo", img, cfg, tier)
+        if c:
+            out.append(c)
+    n_yolo = len(out)
+    sam_dets = detect_tiled(sam, img, conf=tier["sam"])
+    sam_dets.sort(key=lambda d: -d.confidence)
+    for d in sam_dets:
+        c = to_cand(d, "sam", img, cfg, tier)
+        if not c:
+            continue
+        # drop SAM segments that duplicate a YOLO object or sit inside a kept one
+        dup = False
+        for k in out:
+            inter = np.count_nonzero((k.mask > 0) & (c.mask > 0))
+            if inter > 0.35 * min(k.area, c.area):
+                dup = True
+                break
+        if not dup:
+            out.append(c)
+    print(f"      candidates: {n_yolo} yolo + {len(out) - n_yolo} sam")
+    return out
 
+
+# --------------------------------------------------------------------------- #
+# edits (all operate on BGR uint8 and return a new image)
+# --------------------------------------------------------------------------- #
+def alpha_of(mask: np.ndarray, grow: int = 1, blur: float = 1.4) -> np.ndarray:
+    m = cv2.dilate(mask, ellipse(grow * 2 + 1)) if grow else mask
+    return cv2.GaussianBlur(m.astype(np.float32) / 255.0, (0, 0), blur)[..., None]
+
+
+def composite(base: np.ndarray, new: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    return np.clip(base.astype(np.float32) * (1 - alpha) + new.astype(np.float32) * alpha, 0, 255).astype(np.uint8)
+
+
+def fx_remove(img: np.ndarray, c: Cand, nrng: np.random.Generator) -> np.ndarray:
+    x, y, w, h = c.box
+    g = max(3, int(0.12 * min(w, h)) + 2)
+    m = cv2.dilate(c.mask, ellipse(g * 2 + 1))
+    filled = cv2.inpaint(img, m, 6, cv2.INPAINT_TELEA)
+    ring = ring_of(m, 14)
+    if ring.sum() > 30:
+        sd = img[ring].astype(np.float32).std(axis=0)
+        noise = nrng.normal(0.0, 1.0, img.shape).astype(np.float32) * (sd * 0.55)
+        # keep the grain soft-ish so it does not read as static
+        noise = cv2.GaussianBlur(noise, (0, 0), 0.8)
+        filled = np.clip(filled.astype(np.float32) + noise * (m[..., None] > 0), 0, 255).astype(np.uint8)
+    return composite(img, filled, alpha_of(m, 0, 1.6))
+
+
+def find_spot(img: np.ndarray, c: Cand, occupied: np.ndarray, rng: random.Random,
+              tol: float) -> tuple[int, int] | None:
+    """Return the top-left corner (in the padded patch frame) of a good paste spot."""
+    H, W = img.shape[:2]
+    x, y, w, h = c.box
+    pad = 6
+    x0, y0 = max(0, x - pad), max(0, y - pad)
+    x1, y1 = min(W, x + w + pad), min(H, y + h + pad)
+    pm = c.mask[y0:y1, x0:x1] > 0
+    bg = ~pm
+    if bg.sum() < 20 or pm.sum() < 20:
+        return None
+    src_bg = img[y0:y1, x0:x1][bg].mean(axis=0)
+    ph, pw = pm.shape
+    best, best_score = None, 1e9
+    for _ in range(160):
+        dx = int(rng.choice([-1, 1]) * rng.uniform(1.2, 4.5) * max(w, 26))
+        dy = int(rng.uniform(-0.9, 0.9) * max(h, 26))
+        nx, ny = x0 + dx, y0 + dy
+        if nx < 3 or ny < 3 or nx + pw > W - 3 or ny + ph > H - 3:
+            continue
+        occ = occupied[ny:ny + ph, nx:nx + pw] > 0
+        if np.count_nonzero(occ & pm) > 0.01 * pm.sum():
+            continue
+        dest_bg = img[ny:ny + ph, nx:nx + pw][bg].mean(axis=0)
+        score = float(np.linalg.norm(src_bg - dest_bg))
+        if score < best_score:
+            best, best_score = (nx, ny), score
+    if best is None or best_score > tol:
+        return None
+    return best
+
+
+def paste_copy(img: np.ndarray, src: np.ndarray, c: Cand, spot: tuple[int, int]) -> tuple[np.ndarray, tuple[int, int, int, int]]:
+    H, W = img.shape[:2]
+    x, y, w, h = c.box
+    pad = 6
+    x0, y0 = max(0, x - pad), max(0, y - pad)
+    x1, y1 = min(W, x + w + pad), min(H, y + h + pad)
+    patch = src[y0:y1, x0:x1]
+    a = alpha_of(c.mask[y0:y1, x0:x1], 1, 1.1)
+    nx, ny = spot
+    ph, pw = patch.shape[:2]
     out = img.copy()
-    out[y0:y1, x0:x1] = patch
-    # use a slightly tighter mask edge so it reads as an object change, not a blurry blob
-    return blend(img, out, mask)
+    out[ny:ny + ph, nx:nx + pw] = composite(out[ny:ny + ph, nx:nx + pw], patch, a)
+    return out, (nx + (x - x0), ny + (y - y0), w, h)
 
 
-def _draw_birds(size: int, rng: random.Random) -> Image.Image:
-    s = 4
-    layer = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    n = rng.randint(2, 3)
-    for i in range(n):
-        bx = size * s * (0.22 + 0.28 * i) + rng.uniform(-4, 4) * s
-        by = size * s * (0.55 + rng.uniform(-0.12, 0.12))
-        w = size * s * rng.uniform(0.12, 0.17)
-        h = w * 0.42
-        col = (28, 32, 40, 235)
-        d.arc([bx - w, by - h, bx, by + h], 200, 340, fill=col, width=max(2, int(w * 0.18)))
-        d.arc([bx, by - h, bx + w, by + h], 200, 340, fill=col, width=max(2, int(w * 0.18)))
-    return layer.resize((size, size), Image.LANCZOS)
+def fx_add(img: np.ndarray, c: Cand, occupied: np.ndarray, rng: random.Random, tol: float):
+    spot = find_spot(img, c, occupied, rng, tol)
+    if spot is None:
+        return None
+    out, box = paste_copy(img, img, c, spot)
+    return out, [box], [box]
 
 
-def _draw_boat(size: int, rng: random.Random) -> Image.Image:
-    s = 4
-    layer = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    cx = size * s * 0.5
-    base = size * s * 0.78
-    w = size * s * 0.30
-    h = size * s * 0.34
-    white = (248, 248, 244, 240)
-    hull = (32, 46, 66, 240)
-    # hull
-    d.polygon([(cx - w * 0.62, base), (cx + w * 0.62, base), (cx + w * 0.42, base + h * 0.18),
-               (cx - w * 0.42, base + h * 0.18)], fill=hull)
-    # mainsail
-    d.polygon([(cx, base - h), (cx, base - h * 0.08), (cx + w * 0.55, base - h * 0.08)], fill=white)
-    d.polygon([(cx - w * 0.06, base - h * 0.9), (cx - w * 0.06, base - h * 0.08),
-               (cx - w * 0.5, base - h * 0.08)], fill=(236, 238, 240, 235))
-    return layer.resize((size, size), Image.LANCZOS)
+def fx_move(img: np.ndarray, c: Cand, occupied: np.ndarray, rng: random.Random,
+            nrng: np.random.Generator, tol: float):
+    spot = find_spot(img, c, occupied, rng, tol)
+    if spot is None:
+        return None
+    cleared = fx_remove(img, c, nrng)
+    out, box = paste_copy(cleared, img, c, spot)
+    return out, [c.box, box], [c.box, box]
 
 
-def fx_add_object(img: np.ndarray, mask: np.ndarray, cx: int, cy: int, r: int,
-                  kind: str, rng: random.Random, strength: float) -> np.ndarray:
-    size = max(24, int(r * 1.3))
-    sprite = _draw_birds(size, rng) if kind == "bird" else _draw_boat(size, rng)
-    canvas = Image.fromarray(img.astype(np.uint8)).convert("RGBA")
-    canvas.alpha_composite(sprite, (max(0, cx - size // 2), max(0, cy - size // 2)))
-    out = np.asarray(canvas.convert("RGB")).astype(np.float32)
-    return blend(img, out, mask)
+def fx_recolor(img: np.ndarray, c: Cand, rng: random.Random, hue_range: tuple[int, int]) -> np.ndarray:
+    m = c.mask > 0
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)
+    mean_s = float(hsv[..., 1][m].mean())
+    a = alpha_of(c.mask, 1, 1.3)
+    if mean_s >= 55:
+        shift = rng.choice([-1, 1]) * rng.uniform(*hue_range) / 2.0  # OpenCV hue is 0..179
+        hsv2 = hsv.copy()
+        hsv2[..., 0] = (hsv2[..., 0] + shift) % 180
+        hsv2[..., 1] = np.clip(hsv2[..., 1] * 1.12, 0, 255)
+        new = cv2.cvtColor(hsv2.astype(np.uint8), cv2.COLOR_HSV2BGR)
+    else:
+        # grey / white / black objects have no hue to rotate: push chroma in LAB
+        lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
+        ang = rng.uniform(0, math.tau)
+        mag = rng.uniform(34, 52)
+        lab[..., 1] = np.clip(lab[..., 1] + math.cos(ang) * mag, 0, 255)
+        lab[..., 2] = np.clip(lab[..., 2] + math.sin(ang) * mag, 0, 255)
+        if float(lab[..., 0][m].mean()) < 70:
+            lab[..., 0] = np.clip(lab[..., 0] + 38, 0, 255)
+        new = cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR)
+    return composite(img, new, a)
 
 
-# --------------------------------------------------------------------------- #
-# placement
-# --------------------------------------------------------------------------- #
-def place_regions(w: int, h: int, count: int, radius_range: tuple[int, int],
-                  gray: np.ndarray, rng: random.Random) -> list[tuple[int, int, int]]:
-    regions: list[tuple[int, int, int]] = []
-    min_dist_factor = 3.0
-    attempts = 0
-    while len(regions) < count and attempts < 4000:
-        attempts += 1
-        r = rng.randint(*radius_range)
-        cx = rng.randint(int(w * 0.08), int(w * 0.92))
-        cy = rng.randint(int(h * 0.08), int(h * 0.92))
-        if cx - r < 0 or cx + r > w or cy - r < 0 or cy + r > h:
-            continue
-        if any(math.hypot(cx - x, cy - y) < min_dist_factor * max(r, rr) for x, y, rr in regions):
-            continue
-        spread = local_std(gray, cx, cy, r)
-        luma = float(gray[max(0, cy - r):cy + r, max(0, cx - r):cx + r].mean())
-        # avoid the flattest areas (nothing to change), total noise, and near-black spots
-        if spread < 6 or spread > 90 or luma < 34 or luma > 244:
-            continue
-        regions.append((cx, cy, r))
-    return regions
+def change_fraction(base: np.ndarray, out: np.ndarray, masks: list[np.ndarray]) -> float:
+    delta = np.abs(base.astype(np.int16) - out.astype(np.int16)).sum(axis=2)
+    fracs = []
+    for mk in masks:
+        sel = mk > 0
+        if not sel.any():
+            return 0.0
+        fracs.append(float((delta[sel] > 55).mean()))
+    return min(fracs)
+
+
+def shifted_mask(c: Cand, box: tuple[int, int, int, int]) -> np.ndarray:
+    """Mask of a copied object at its new location."""
+    H, W = c.mask.shape
+    x, y, w, h = c.box
+    nx, ny, _, _ = box
+    out = np.zeros_like(c.mask)
+    sub = c.mask[y:y + h, x:x + w]
+    out[ny:ny + h, nx:nx + w] = sub[:min(h, H - ny), :min(w, W - nx)]
+    return out
 
 
 # --------------------------------------------------------------------------- #
 # round generation
 # --------------------------------------------------------------------------- #
-def choose_effect(cx: int, cy: int, r: int, rgb: np.ndarray, gray: np.ndarray,
-                  rng: random.Random, strength: float) -> tuple[str, str]:
-    """Return (effect, sprite_kind). Focus on color/object composition changes."""
-    sky = is_sky(rgb, cx, cy, r, rgb.shape[0])
-    water = is_water(rgb, cx, cy, r, rgb.shape[0])
-    spread = local_std(gray, cx, cy, r)
-    roll = rng.random()
-
-    # Keep "add" only as an occasional clear object addition in plain sky/water.
-    if sky and spread < 22 and roll < 0.18:
-        return "add", "bird"
-    if water and spread < 28 and roll < 0.18:
-        return "add", "boat"
-
-    # Prefer clean object-like edits over blur/smudge.
-    if spread < 30:
-        return rng.choice(["clone", "value", "color_swap", "hue"]), ""
-    if roll < 0.32:
-        return "hue", ""
-    if roll < 0.52:
-        return "color_swap", ""
-    if roll < 0.72:
-        return "value", ""
-    if roll < 0.88:
-        return "saturation", ""
-    return "clone", ""
+def region_of(box: tuple[int, int, int, int], W: int, H: int) -> dict:
+    x, y, w, h = box
+    cx, cy = x + w / 2, y + h / 2
+    r = max(w, h) * 0.62 / W
+    return {
+        "x": round(cx / W, 4), "y": round(cy / H, 4),
+        "w": round(w / W, 4), "h": round(h / H, 4),
+        "r": round(max(r, 0.03), 4),
+    }
 
 
-def build_round(img: Image.Image, rnd: int, rng: random.Random) -> tuple[np.ndarray, np.ndarray, list[dict]]:
+MESSAGES = {
+    "remove": "{l} 하나가 사라졌어요",
+    "add": "{l} 하나가 더 생겼어요",
+    "move": "{l} 하나가 다른 곳으로 옮겨졌어요",
+    "recolor": "{l}의 색이 바뀌었어요",
+}
+
+
+def pick_weighted(pool: list[Cand], rng: random.Random) -> Cand:
+    weights = []
+    for c in pool:
+        w = (3.0 if c.source == "yolo" else 1.0) * math.sqrt(c.area)
+        weights.append(max(w, 1.0))
+    return rng.choices(pool, weights=weights, k=1)[0]
+
+
+def build_round(img: np.ndarray, rnd: int, rng: random.Random):
     cfg = DIFFICULTY[rnd]
-    base = np.asarray(img).astype(np.float32)
-    gray = np.asarray(img.convert("L")).astype(np.float32)
-    h, w = gray.shape
-    regions = place_regions(w, h, DIFFS_PER_ROUND, cfg["radius"], gray, rng)
-    target_mean = 42 if rnd == 1 else 34
-
-    out = base.copy()
+    H, W = img.shape[:2]
+    nrng = np.random.default_rng(rng.getrandbits(32))
+    out = img.copy()
     diffs: list[dict] = []
-    for cx, cy, r in regions:
-        effect, kind = choose_effect(cx, cy, r, base.astype(np.uint8), gray, rng, cfg["strength"])
-        rx, ry = r, r * rng.uniform(1.05, 1.3)
-        feather = r * 0.18
-        mask = ellipse_mask(w, h, cx, cy, rx, ry, feather, rng)
-        weight = max(mask.sum(), 1.0)
+    chosen_boxes: list[tuple[int, int, int, int]] = []
+    chosen_centers: list[tuple[float, float]] = []
+    kinds_used: dict[str, int] = {}
 
-        def apply(src: np.ndarray, strength: float) -> np.ndarray:
-            if effect == "add":
-                return fx_add_object(src, mask, cx, cy, int(r * 0.9), kind, rng, strength)
-            if effect == "clone":
-                return fx_clone(src, mask, cx, cy, r, rng, strength)
-            if effect == "hue":
-                return fx_hue(src, mask, rng, strength)
-            if effect == "color_swap":
-                return fx_color_swap(src, mask, rng, strength)
-            if effect == "saturation":
-                return fx_saturation(src, mask, rng, strength)
-            return fx_value(src, mask, rng, strength)
+    def far_enough(c: Cand, extra: list[tuple[int, int, int, int]] | None = None) -> bool:
+        boxes = [c.box] + (extra or [])
+        for bx in boxes:
+            cx, cy = bx[0] + bx[2] / 2, bx[1] + bx[3] / 2
+            for (ox, oy), ob in zip(chosen_centers, chosen_boxes):
+                if math.hypot(cx - ox, cy - oy) < 0.085 * W:
+                    return False
+                pad = 16
+                if (bx[0] - pad < ob[0] + ob[2] and ob[0] - pad < bx[0] + bx[2]
+                        and bx[1] - pad < ob[1] + ob[3] and ob[1] - pad < bx[1] + bx[3]):
+                    return False
+        return True
 
-        out = apply(out, cfg["strength"])
+    for tier in TIERS:
+        if len(diffs) >= DIFFS_PER_ROUND:
+            break
+        cands = gather(img, cfg, tier)
+        occupied = np.zeros((H, W), np.uint8)
+        for c in cands:
+            occupied = np.maximum(occupied, cv2.dilate(c.mask, ellipse(13)))
+        for bx in chosen_boxes:
+            occupied[max(0, bx[1] - 10):bx[1] + bx[3] + 10, max(0, bx[0] - 10):bx[0] + bx[2] + 10] = 255
+        pool = [c for c in cands if not c.used]
+        tol = tier["tol"]
+        thr = cfg["min_frac"] * tier["thr"]
+        tries = 0
+        while pool and len(diffs) < DIFFS_PER_ROUND and tries < 400:
+            tries += 1
+            c = pick_weighted(pool, rng)
+            pool.remove(c)
+            if not far_enough(c):
+                continue
+            kinds = list(cfg["weights"])
+            wts = [cfg["weights"][k] / (1 + 0.9 * kinds_used.get(k, 0)) for k in kinds]
+            order: list[str] = []
+            while kinds:
+                k = rng.choices(kinds, weights=wts, k=1)[0]
+                i = kinds.index(k)
+                order.append(k)
+                kinds.pop(i)
+                wts.pop(i)
+            # big objects are poor candidates for inpainting
+            if c.area > 0.011 * W * H:
+                order = [k for k in order if k != "remove"] or order
 
-        # make sure the change is actually visible, then stop
-        def region_delta(src: np.ndarray) -> float:
-            d = np.abs(src - base).sum(axis=2)
-            return float((d * mask).sum() / weight)
-
-        for _ in range(4):
-            if region_delta(out) >= target_mean:
+            result = None
+            for kind in order:
+                if kind == "remove":
+                    new = fx_remove(out, c, nrng)
+                    boxes, masks = [c.box], [c.mask]
+                elif kind == "recolor":
+                    new = fx_recolor(out, c, rng, cfg["hue"])
+                    boxes, masks = [c.box], [c.mask]
+                elif kind == "add":
+                    r = fx_add(out, c, occupied, rng, tol)
+                    if r is None:
+                        continue
+                    new, boxes, tboxes = r
+                    masks = [shifted_mask(c, b) for b in tboxes]
+                else:
+                    r = fx_move(out, c, occupied, rng, nrng, tol)
+                    if r is None:
+                        continue
+                    new, boxes, tboxes = r
+                    masks = [c.mask, shifted_mask(c, tboxes[1])]
+                if kind in ("add", "move") and not far_enough(c, boxes[-1:]):
+                    continue
+                if change_fraction(out, new, masks) < thr:
+                    continue
+                result = (kind, new, boxes)
                 break
-            # strengthen the same kind of edit instead of layering a flat tone blob
-            if effect in ("add", "clone"):
-                out = fx_color_swap(out, mask, rng, 1.8)
-            out = apply(out, 1.8)
+            if result is None:
+                continue
+            kind, out, boxes = result
+            c.used = True
+            kinds_used[kind] = kinds_used.get(kind, 0) + 1
+            for bx in boxes:
+                chosen_boxes.append(bx)
+                chosen_centers.append((bx[0] + bx[2] / 2, bx[1] + bx[3] / 2))
+                occupied[max(0, bx[1] - 10):bx[1] + bx[3] + 10, max(0, bx[0] - 10):bx[0] + bx[2] + 10] = 255
+            regs = [region_of(bx, W, H) for bx in boxes]
+            diffs.append({
+                "x": regs[0]["x"], "y": regs[0]["y"], "r": regs[0]["r"], "w": regs[0]["w"], "h": regs[0]["h"],
+                "regions": regs,
+                "kind": kind,
+                "label": c.label,
+                "msg": MESSAGES[kind].format(l=c.label),
+                "src": c.source,
+            })
+            print(f"      + {kind:8s} {c.name:14s} ({c.source}) at {regs[0]['x']:.2f},{regs[0]['y']:.2f}")
+    return out, diffs
 
-        # guarantee visibility without creating a blurry smudge
-        if region_delta(out) < target_mean:
-            out = fx_color_swap(out, mask, rng, 1.6)
-        if region_delta(out) < target_mean:
-            out = fx_value(out, mask, rng, 1.7)
 
-        diffs.append({
-            "x": round(cx / w, 5),
-            "y": round(cy / h, 5),
-            "r": round(max(rx, ry) * 1.55 / w, 5),
-            "kind": effect,
-        })
-    return base, out, diffs
-
-
-def verify(a: Image.Image, b: Image.Image, diffs: list[dict], rnd: int) -> list[str]:
-    """Cheap sanity checks, reported on the console."""
+def verify(a: np.ndarray, b: np.ndarray, diffs: list[dict]) -> list[str]:
     problems = []
-    aa = np.asarray(a).astype(np.int16)
-    bb = np.asarray(b).astype(np.int16)
-    delta = np.abs(aa - bb).sum(axis=2)
-    ys, xs = np.nonzero(delta > 45)
-    h, w = delta.shape
-    total = len(xs)
-    if total < w * h * 0.0015:
-        problems.append(f"too few changed pixels ({total})")
+    H, W = a.shape[:2]
+    if len(diffs) < DIFFS_PER_ROUND:
+        problems.append(f"only {len(diffs)} diffs")
+    delta = np.abs(a.astype(np.int16) - b.astype(np.int16)).sum(axis=2)
     for d in diffs:
-        cx, cy = d["x"] * w, d["y"] * h
-        rr = d["r"] * w * 0.75
-        y0, y1 = int(max(0, cy - rr)), int(min(h, cy + rr))
-        x0, x1 = int(max(0, cx - rr)), int(min(w, cx + rr))
-        region = delta[y0:y1, x0:x1]
-        if not region.size:
-            problems.append("empty region")
-            continue
-        frac = (region > 45).mean()
-        peak = int(region.max())
-        if frac < 0.10 and peak < 150:
-            problems.append(f"weak diff at ({cx:.0f},{cy:.0f}) frac={frac:.2f} peak={peak}")
+        for r in d["regions"]:
+            x0, x1 = int(max(0, (r["x"] - r["w"] / 2) * W)), int(min(W, (r["x"] + r["w"] / 2) * W))
+            y0, y1 = int(max(0, (r["y"] - r["h"] / 2) * H)), int(min(H, (r["y"] + r["h"] / 2) * H))
+            reg = delta[y0:y1, x0:x1]
+            if not reg.size or (reg > 45).mean() < 0.08:
+                problems.append(f"weak {d['kind']} at ({r['x']:.2f},{r['y']:.2f})")
     return problems
 
 
-def main() -> int:
+# --------------------------------------------------------------------------- #
+# driver
+# --------------------------------------------------------------------------- #
+def load_scaled(path: Path) -> np.ndarray:
+    img = load_image(path)
+    if img.shape[1] != TARGET_W:
+        h = round(img.shape[0] * TARGET_W / img.shape[1])
+        img = cv2.resize(img, (TARGET_W, h), interpolation=cv2.INTER_AREA if img.shape[1] > TARGET_W else cv2.INTER_CUBIC)
+    return img
+
+
+def main(argv: list[str]) -> int:
     LEVEL_DIR.mkdir(parents=True, exist_ok=True)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-
     meta = json.loads(META_PATH.read_text(encoding="utf-8")) if META_PATH.exists() else {}
+    force = "--force" in argv
+    only = {a for a in argv if not a.startswith("--")}
+
     levels: list[dict] = []
     credits: list[dict] = []
-
-    for photo in sorted(PHOTO_DIR.glob("*.jpg")):
-        slug, idx = photo.stem.rsplit("-", 1)
-        rnd = int(idx)
-        if rnd not in DIFFICULTY:
-            continue
-        info = None
+    for subj in SUBJECTS:
+        slug = subj["slug"]
         for entry in meta.get(slug, []):
-            if entry["file"] == photo.name:
-                info = entry
-                break
-        landmark = (info or {}).get("landmark", slug.replace("-", " ").title())
+            photo = PHOTO_DIR / entry["file"]
+            if not photo.exists():
+                continue
+            rnd = int(photo.stem.rsplit("-", 1)[1])
+            if rnd not in DIFFICULTY:
+                continue
+            level_id = f"{slug}-{rnd}"
+            a_path = LEVEL_DIR / f"{level_id}-a.jpg"
+            b_path = LEVEL_DIR / f"{level_id}-b.jpg"
+            src_sig = [photo.stat().st_size, int(photo.stat().st_mtime)]
+            cache_file = CACHE_DIR / f"{level_id}.json"
+            cached = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else None
+            reuse = (cached and cached.get("src") == src_sig and a_path.exists() and b_path.exists()
+                     and not force and slug not in only)
 
-        rng = random.Random(zlib.crc32(f"{slug}-{rnd}-{DIFFICULTY[rnd]['seed']}".encode()))
-        img = load_rgb(photo)
-        base, altered, diffs = build_round(img, rnd, rng)
+            if reuse:
+                diffs, width, height = cached["diffs"], cached["width"], cached["height"]
+                status = "cached"
+            else:
+                print(f"[{level_id}]")
+                rng = random.Random(zlib.crc32(f"{slug}-{rnd}-{DIFFICULTY[rnd]['seed']}".encode()))
+                base = load_scaled(photo)
+                altered, diffs = build_round(base, rnd, rng)
+                cv2.imwrite(str(a_path), base, JPEG)
+                cv2.imwrite(str(b_path), altered, JPEG)
+                a, b = cv2.imread(str(a_path)), cv2.imread(str(b_path))
+                problems = verify(a, b, diffs)
+                height, width = a.shape[:2]
+                status = "OK" if not problems else "; ".join(problems)
+                thumb = a.copy()
+                scale = 480 / max(thumb.shape[:2])
+                thumb = cv2.resize(thumb, (round(thumb.shape[1] * scale), round(thumb.shape[0] * scale)), interpolation=cv2.INTER_AREA)
+                cv2.imwrite(str(THUMB_DIR / f"{level_id}.jpg"), thumb, [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
+                (CACHE_DIR / f"{level_id}.json").write_text(
+                    json.dumps({"diffs": diffs, "width": width, "height": height, "src": src_sig}, ensure_ascii=False), encoding="utf-8")
+            print(f"   {level_id:30s} {width}x{height} diffs={len(diffs)} -> {status}")
 
-        level_id = f"{slug}-{rnd}"
-        a_path = LEVEL_DIR / f"{level_id}-a.jpg"
-        b_path = LEVEL_DIR / f"{level_id}-b.jpg"
-        Image.fromarray(base.astype(np.uint8)).save(a_path, "JPEG", quality=84, optimize=True, progressive=True)
-        Image.fromarray(altered.astype(np.uint8)).save(b_path, "JPEG", quality=84, optimize=True, progressive=True)
+            if len(diffs) < MIN_DIFFS:
+                print(f"   !! skipped {level_id}: too few differences")
+                continue
 
-        # verify against the JPEG round-trip, exactly what players see
-        a = Image.open(a_path).convert("RGB")
-        b = Image.open(b_path).convert("RGB")
-        problems = verify(a, b, diffs, rnd)
-
-        thumb = a.copy()
-        thumb.thumbnail((480, 480), Image.LANCZOS)
-        thumb.save(THUMB_DIR / f"{level_id}.jpg", "JPEG", quality=82, optimize=True)
-
-        levels.append({
-            "id": level_id,
-            "slug": slug,
-            "landmark": landmark,
-            "round": rnd,
-            "difficulty": DIFFICULTY[rnd]["label"],
-            "photo": f"assets/levels/{level_id}-a.jpg",
-            "altered": f"assets/levels/{level_id}-b.jpg",
-            "thumb": f"assets/thumbs/{level_id}.jpg",
-            "width": a.width,
-            "height": a.height,
-            "diffs": diffs,
-        })
-        if info:
-            credits.append({
-                "id": level_id,
-                "landmark": landmark,
-                "title": info["title"].replace("File:", ""),
-                "artist": info["artist"],
-                "license": info["license"],
-                "page": info["page"],
+            levels.append({
+                "id": level_id, "slug": slug, "category": subj["category"],
+                "name": subj["name"], "en": subj["en"], "place": subj["place"], "desc": subj["desc"],
+                "round": rnd, "difficulty": DIFFICULTY[rnd]["label"],
+                "photo": f"assets/levels/{level_id}-a.jpg",
+                "altered": f"assets/levels/{level_id}-b.jpg",
+                "thumb": f"assets/thumbs/{level_id}.jpg",
+                "width": width, "height": height, "diffs": diffs,
             })
-        status = "OK" if not problems else "; ".join(problems)
-        print(f"{level_id:24s} {a.width}x{a.height} diffs={len(diffs)} -> {status}")
+            credits.append({
+                "id": level_id, "landmark": subj["name"],
+                "title": entry["title"].replace("File:", ""), "artist": entry["artist"],
+                "license": entry["license"], "page": entry["page"],
+            })
 
-    payload = "window.LEVELS = " + json.dumps(levels, ensure_ascii=False, indent=1) + ";\n"
+    keep = {Path(l["photo"]).name for l in levels} | {Path(l["altered"]).name for l in levels}
+    for f in LEVEL_DIR.glob("*.jpg"):
+        if f.name not in keep:
+            f.unlink()
+    keep_t = {Path(l["thumb"]).name for l in levels}
+    for f in THUMB_DIR.glob("*.jpg"):
+        if f.name not in keep_t:
+            f.unlink()
+
+    payload = ("window.CATEGORIES = " + json.dumps(CATEGORIES, ensure_ascii=False) + ";\n"
+               "window.LEVELS = " + json.dumps(levels, ensure_ascii=False, separators=(",", ":")) + ";\n")
     (DATA_DIR / "levels.js").write_text(payload, encoding="utf-8")
-    credit_payload = "window.CREDITS = " + json.dumps(credits, ensure_ascii=False, indent=1) + ";\n"
-    (DATA_DIR / "credits.js").write_text(credit_payload, encoding="utf-8")
-    print(f"\n{len(levels)} levels written to {DATA_DIR/'levels.js'}")
+    (DATA_DIR / "credits.js").write_text(
+        "window.CREDITS = " + json.dumps(credits, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
+    print(f"\n{len(levels)} levels written to {DATA_DIR / 'levels.js'}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

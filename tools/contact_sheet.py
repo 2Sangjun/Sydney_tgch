@@ -1,8 +1,19 @@
-from PIL import Image, ImageDraw, ImageFont
+"""Contact sheet of downloaded photos for manual review.
+
+    python tools/contact_sheet.py [out.jpg] [slug ...]
+"""
+import json
+import sys
 from pathlib import Path
 
-files = sorted(Path("assets/photos").glob("*.jpg"))
-cols, tw, th = 6, 340, 226
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+out = sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "tools" / "contact_sheet.jpg")
+only = set(sys.argv[2:])
+files = sorted(p for p in (ROOT / "assets" / "photos").glob("*.jpg")
+               if not only or p.stem.rsplit("-", 1)[0] in only)
+cols, tw, th = 5, 380, 254
 rows = (len(files) + cols - 1) // cols
 sheet = Image.new("RGB", (cols * tw, rows * (th + 24)), "black")
 d = ImageDraw.Draw(sheet)
@@ -16,5 +27,5 @@ for i, f in enumerate(files):
     x, y = (i % cols) * tw, (i // cols) * (th + 24)
     sheet.paste(im, (x + 2, y + 2))
     d.text((x + 4, y + th + 2), f.stem, fill="white", font=font)
-sheet.save("tools/contact_sheet.jpg", quality=85)
+sheet.save(out, quality=85)
 print(len(files), sheet.size)

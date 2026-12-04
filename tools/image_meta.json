@@ -3,16 +3,6 @@
     {
       "file": "opera-house-1.jpg",
       "landmark": "Sydney Opera House",
-      "title": "File:Some of the 1,056,006 tiles that cover the Sydney Opera House's shells (16634656391).jpg",
-      "page": "https://commons.wikimedia.org/wiki/File:Some_of_the_1,056,006_tiles_that_cover_the_Sydney_Opera_House%27s_shells_(16634656391).jpg",
-      "artist": "Jorge Láscar from Melbourne, Australia",
-      "license": "CC BY 2.0",
-      "width": 1600,
-      "height": 1062
-    },
-    {
-      "file": "opera-house-2.jpg",
-      "landmark": "Sydney Opera House",
       "title": "File:The Bennelong Restaurant - Sydney Opera House (16610143376).jpg",
       "page": "https://commons.wikimedia.org/wiki/File:The_Bennelong_Restaurant_-_Sydney_Opera_House_(16610143376).jpg",
       "artist": "Jorge Láscar from Melbourne, Australia",
@@ -24,16 +14,6 @@
   "harbour-bridge": [
     {
       "file": "harbour-bridge-1.jpg",
-      "landmark": "Sydney Harbour Bridge",
-      "title": "File:Sydney Harbour Bridge hinge.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File:Sydney_Harbour_Bridge_hinge.jpg",
-      "artist": "Martinvl",
-      "license": "CC BY-SA 4.0",
-      "width": 1600,
-      "height": 1067
-    },
-    {
-      "file": "harbour-bridge-2.jpg",
       "landmark": "Sydney Harbour Bridge",
       "title": "File:Sydney (AU), Harbour Bridge -- 2019 -- 2114.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Harbour_Bridge_--_2019_--_2114.jpg",
@@ -53,38 +33,6 @@
       "license": "CC BY-SA 4.0",
       "width": 1600,
       "height": 1067
-    },
-    {
-      "file": "bondi-beach-2.jpg",
-      "landmark": "Bondi Beach",
-      "title": "File:Sydney (AU), Bondi To Bronte Coastal Walk -- 2019 -- 2387.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Bondi_To_Bronte_Coastal_Walk_--_2019_--_2387.jpg",
-      "artist": "Dietmar Rabich",
-      "license": "CC BY-SA 4.0",
-      "width": 1600,
-      "height": 1067
-    }
-  ],
-  "circular-quay": [
-    {
-      "file": "circular-quay-1.jpg",
-      "landmark": "Circular Quay",
-      "title": "File:Writers Walk Circular Quay Thea Astley.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File:Writers_Walk_Circular_Quay_Thea_Astley.jpg",
-      "artist": "Sardaka",
-      "license": "CC BY-SA 3.0",
-      "width": 1600,
-      "height": 1069
-    },
-    {
-      "file": "circular-quay-2.jpg",
-      "landmark": "Circular Quay",
-      "title": "File:Writers Walk Circular Quay Rudyard Kipling.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File:Writers_Walk_Circular_Quay_Rudyard_Kipling.jpg",
-      "artist": "Sardaka",
-      "license": "CC BY-SA 3.0",
-      "width": 1600,
-      "height": 1069
     }
   ],
   "the-rocks": [
@@ -163,31 +111,11 @@
       "license": "CC BY-SA 4.0",
       "width": 1600,
       "height": 1067
-    },
-    {
-      "file": "qvb-2.jpg",
-      "landmark": "Queen Victoria Building",
-      "title": "File:Sydney (AU), View from Sydney Tower, Queen Victoria Building -- 2019 -- 3127.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_View_from_Sydney_Tower,_Queen_Victoria_Building_--_2019_--_3127.jpg",
-      "artist": "Dietmar Rabich",
-      "license": "CC BY-SA 4.0",
-      "width": 1600,
-      "height": 1067
     }
   ],
   "st-marys": [
     {
       "file": "st-marys-1.jpg",
-      "landmark": "St Mary's Cathedral",
-      "title": "File:Sydney (AU), St Mary's Cathedral -- 2019 -- 3111.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_St_Mary%27s_Cathedral_--_2019_--_3111.jpg",
-      "artist": "Dietmar Rabich",
-      "license": "CC BY-SA 4.0",
-      "width": 1600,
-      "height": 1067
-    },
-    {
-      "file": "st-marys-2.jpg",
       "landmark": "St Mary's Cathedral",
       "title": "File:St. Mary's Cathedral, Sydney, west remote view 20230206 1.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:St._Mary%27s_Cathedral,_Sydney,_west_remote_view_20230206_1.jpg",
@@ -229,16 +157,6 @@
       "license": "CC0",
       "width": 1600,
       "height": 1067
-    },
-    {
-      "file": "sydney-tower-2.jpg",
-      "landmark": "Sydney Tower",
-      "title": "File:(1)Sydney Tower-8.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File:(1)Sydney_Tower-8.jpg",
-      "artist": "Sardaka",
-      "license": "CC BY-SA 4.0",
-      "width": 1600,
-      "height": 1068
     }
   ],
   "manly-beach": [
@@ -261,6 +179,376 @@
       "license": "CC BY-SA 4.0",
       "width": 1600,
       "height": 1067
+    }
+  ],
+  "harrys-cafe-de-wheels": [
+    {
+      "file": "harrys-cafe-de-wheels-1.jpg",
+      "landmark": "Harry's Cafe de Wheels",
+      "title": "File:Harry's Cafe 1948 SLNSW FL9316669 (1).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Harry%27s_Cafe_1948_SLNSW_FL9316669_(1).jpg",
+      "artist": "L. Bartholen",
+      "license": "Public domain",
+      "width": 1600,
+      "height": 1187
+    },
+    {
+      "file": "harrys-cafe-de-wheels-2.jpg",
+      "landmark": "Harry's Cafe de Wheels",
+      "title": "File:Harry's Cafe de Wheels Sonic the Hedgehog chilli dog.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Harry%27s_Cafe_de_Wheels_Sonic_the_Hedgehog_chilli_dog.jpg",
+      "artist": "DraftSaturn15",
+      "license": "CC0",
+      "width": 1600,
+      "height": 1200
+    }
+  ],
+  "doyles-watsons-bay": [
+    {
+      "file": "doyles-watsons-bay-1.jpg",
+      "landmark": "Doyles on the Beach",
+      "title": "File:(1)Doyles Beach Restaurant Watsons Bay.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:(1)Doyles_Beach_Restaurant_Watsons_Bay.jpg",
+      "artist": "Sardaka",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1032
+    },
+    {
+      "file": "doyles-watsons-bay-2.jpg",
+      "landmark": "Doyles on the Beach",
+      "title": "File:(1)Doyles Watsons Bay.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:(1)Doyles_Watsons_Bay.jpg",
+      "artist": "Sardaka",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1140
+    }
+  ],
+  "opera-bar": [
+    {
+      "file": "opera-bar-1.jpg",
+      "landmark": "Opera Bar",
+      "title": "File:Opera Bar (3401033971).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Opera_Bar_(3401033971).jpg",
+      "artist": "Alex Proimos from Sydney, Australia",
+      "license": "CC BY 2.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "opera-bar-2.jpg",
+      "landmark": "Opera Bar",
+      "title": "File:Sydney Opera House 2018-08-22.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_2018-08-22.jpg",
+      "artist": "Cabrils",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 898
+    }
+  ],
+  "chinatown-dixon": [
+    {
+      "file": "chinatown-dixon-1.jpg",
+      "landmark": "Chinatown, Dixon Street",
+      "title": "File:The Sydney Chinatown in Dixon Street.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:The_Sydney_Chinatown_in_Dixon_Street.jpg",
+      "artist": "Chen Hualin",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1068
+    }
+  ],
+  "meat-pie": [
+    {
+      "file": "meat-pie-1.jpg",
+      "landmark": "Australian meat pie",
+      "title": "File:Slice of meat pie on a plate.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Slice_of_meat_pie_on_a_plate.jpg",
+      "artist": "JIP",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "file": "meat-pie-2.jpg",
+      "landmark": "Australian meat pie",
+      "title": "File:Curry beef pie (cropped).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Curry_beef_pie_(cropped).jpg",
+      "artist": "Finbar.concaig",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 972
+    }
+  ],
+  "lamington": [
+    {
+      "file": "lamington-1.jpg",
+      "landmark": "Lamington",
+      "title": "File:Lamingtons-2.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Lamingtons-2.jpg",
+      "artist": "jules",
+      "license": "CC BY 2.0",
+      "width": 1600,
+      "height": 1065
+    },
+    {
+      "file": "lamington-2.jpg",
+      "landmark": "Lamington",
+      "title": "File:NZ Lamington.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:NZ_Lamington.jpg",
+      "artist": "Spacekadet at English Wikipedia",
+      "license": "Public domain",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "pavlova": [
+    {
+      "file": "pavlova-1.jpg",
+      "landmark": "Pavlova",
+      "title": "File:Pavlova dessert.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Pavlova_dessert.JPG",
+      "artist": "Hazel Fowler",
+      "license": "Public domain",
+      "width": 1600,
+      "height": 1192
+    },
+    {
+      "file": "pavlova-2.jpg",
+      "landmark": "Pavlova",
+      "title": "File:Pavlova garnished with cream and strawberries.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Pavlova_garnished_with_cream_and_strawberries.jpg",
+      "artist": "brett jordan",
+      "license": "CC BY 2.0",
+      "width": 1600,
+      "height": 1266
+    }
+  ],
+  "flat-white": [
+    {
+      "file": "flat-white-1.jpg",
+      "landmark": "Flat white",
+      "title": "File:Flat white coffee at Sainsbury's, Chingford, London, England 4.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Flat_white_coffee_at_Sainsbury%27s,_Chingford,_London,_England_4.jpg",
+      "artist": "Acabashi",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1280
+    },
+    {
+      "file": "flat-white-2.jpg",
+      "landmark": "Flat white",
+      "title": "File:Chai latte, flat white, and lemon cake - Pelicano 2024-10-19.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Chai_latte,_flat_white,_and_lemon_cake_-_Pelicano_2024-10-19.jpg",
+      "artist": "Andy Li",
+      "license": "CC0",
+      "width": 1600,
+      "height": 1205
+    }
+  ],
+  "fish-and-chips": [
+    {
+      "file": "fish-and-chips-1.jpg",
+      "landmark": "Fish and chips",
+      "title": "File:Fish and Chips Ocean Foods Drummoyne.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Fish_and_Chips_Ocean_Foods_Drummoyne.jpg",
+      "artist": "Mw12310",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1200
+    }
+  ],
+  "avocado-toast": [
+    {
+      "file": "avocado-toast-1.jpg",
+      "landmark": "Avocado toast",
+      "title": "File:Avocado toast at the girl & the fig - Sarah Stierch.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Avocado_toast_at_the_girl_%26_the_fig_-_Sarah_Stierch.jpg",
+      "artist": "Sarah Stierch",
+      "license": "CC BY 4.0",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "file": "avocado-toast-2.jpg",
+      "landmark": "Avocado toast",
+      "title": "File:Smashed Avocado on Sourdough Toast with Chai Latte - M&S cafe 2023-08-08.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Smashed_Avocado_on_Sourdough_Toast_with_Chai_Latte_-_M%26S_cafe_2023-08-08.jpg",
+      "artist": "Andy Li",
+      "license": "CC0",
+      "width": 1600,
+      "height": 1200
+    }
+  ],
+  "chicken-parma": [
+    {
+      "file": "chicken-parma-1.jpg",
+      "landmark": "Chicken parmigiana",
+      "title": "File:Chicken parmigiana.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Chicken_parmigiana.jpg",
+      "artist": "Tristan Kenney",
+      "license": "CC BY 2.0",
+      "width": 1024,
+      "height": 683
+    },
+    {
+      "file": "chicken-parma-2.jpg",
+      "landmark": "Chicken parmigiana",
+      "title": "File:Chicken Parmigiana, Bar Apothecary, 2026 (02).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Chicken_Parmigiana,_Bar_Apothecary,_2026_(02).jpg",
+      "artist": "Bahnfrend",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 900
+    }
+  ],
+  "oysters": [
+    {
+      "file": "oysters-1.jpg",
+      "landmark": "Sydney rock oysters",
+      "title": "File:Oysters on the half shell, raw.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Oysters_on_the_half_shell,_raw.jpg",
+      "artist": "User:Youdontsmellbad",
+      "license": "CC BY-SA 1.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "oysters-2.jpg",
+      "landmark": "Sydney rock oysters",
+      "title": "File:Oysters served on ice, with lemon and parsley.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Oysters_served_on_ice,_with_lemon_and_parsley.jpg",
+      "artist": "David",
+      "license": "Public domain",
+      "width": 1600,
+      "height": 1200
+    }
+  ],
+  "tim-tam": [
+    {
+      "file": "tim-tam-1.jpg",
+      "landmark": "Tim Tam",
+      "title": "File:Tim Tams.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Tim_Tams.jpg",
+      "artist": "Bilby",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "vegemite": [
+    {
+      "file": "vegemite-1.jpg",
+      "landmark": "Vegemite",
+      "title": "File:Two Vegemite Jars (41062016175).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Two_Vegemite_Jars_(41062016175).jpg",
+      "artist": "Willis Lam",
+      "license": "CC BY-SA 2.0",
+      "width": 1600,
+      "height": 1200
+    }
+  ],
+  "koala-plush": [
+    {
+      "file": "koala-plush-1.jpg",
+      "landmark": "Koala soft toy",
+      "title": "File:Koala souvenirs.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Koala_souvenirs.JPG",
+      "artist": "Bahudhara",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1200
+    }
+  ],
+  "ugg-boots": [
+    {
+      "file": "ugg-boots-1.jpg",
+      "landmark": "Ugg boots",
+      "title": "File:Ugg boots 2 2019-11-16.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Ugg_boots_2_2019-11-16.jpg",
+      "artist": "FASTILY",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1200
+    }
+  ],
+  "snow-globe": [
+    {
+      "file": "snow-globe-1.jpg",
+      "landmark": "Souvenir snow globe",
+      "title": "File:Souvenir Snow Globe (3403910847).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Souvenir_Snow_Globe_(3403910847).jpg",
+      "artist": "Garry Knight from London, England",
+      "license": "CC BY 2.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "snow-globe-2.jpg",
+      "landmark": "Souvenir snow globe",
+      "title": "File:Australian Souvenir Snow Globes.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Australian_Souvenir_Snow_Globes.jpg",
+      "artist": "Tangerineduel",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1130
+    }
+  ],
+  "didgeridoo": [
+    {
+      "file": "didgeridoo-1.jpg",
+      "landmark": "Didgeridoo",
+      "title": "File:Didgeridoo street player-2.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Didgeridoo_street_player-2.jpg",
+      "artist": "Didgeridoo_street_player.jpg: Noel Feans derivative work: Tomer T",
+      "license": "CC BY 2.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "didgeridoo-2.jpg",
+      "landmark": "Didgeridoo",
+      "title": "File:Amateur Didgeridoo Player Using Bamboo Instrument.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Amateur_Didgeridoo_Player_Using_Bamboo_Instrument.jpg",
+      "artist": "Rbreidbrown",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1200
+    }
+  ],
+  "boomerang": [
+    {
+      "file": "boomerang-1.jpg",
+      "landmark": "Boomerang",
+      "title": "File:Painted Boomerang.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Painted_Boomerang.jpg",
+      "artist": "Bellezzasolo",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1123
+    }
+  ],
+  "akubra-hat": [
+    {
+      "file": "akubra-hat-1.jpg",
+      "landmark": "Akubra hat",
+      "title": "File:Museum Rail ad Akubra.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Museum_Rail_ad_Akubra.JPG",
+      "artist": "JohnsonL623",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "file": "akubra-hat-2.jpg",
+      "landmark": "Akubra hat",
+      "title": "File:Australian Swagman.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Australian_Swagman.jpg",
+      "artist": "Clément Bucco-Lechat",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1058
     }
   ]
 }

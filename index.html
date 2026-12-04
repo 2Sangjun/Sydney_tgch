@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>시드니 틀린그림찾기</title>
-<meta name="description" content="시드니 명소 사진으로 즐기는 틀린그림찾기. 24개 장면, 약 2시간 분량. 오프라인에서도 플레이할 수 있습니다.">
+<meta name="description" content="시드니 명소·맛집·대표 메뉴·기념품 사진으로 즐기는 틀린그림찾기. 오프라인에서도 플레이할 수 있습니다.">
 <meta name="theme-color" content="#0b1b2b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192">
@@ -26,6 +26,7 @@
     </a>
     <div class="top-actions">
       <span id="offline-pill" class="pill pill-offline" hidden>오프라인</span>
+      <span id="cache-pill" class="pill pill-cache" hidden aria-live="polite"></span>
       <button id="btn-install" class="btn tiny primary" hidden>앱으로 설치</button>
       <button id="btn-settings" class="icon-btn" aria-label="설정" title="설정">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5"/></svg>
@@ -41,13 +42,13 @@
         <div class="hero-copy">
           <p class="eyebrow">SYDNEY · SPOT THE DIFFERENCE</p>
           <h1>시드니의 풍경 속에서<br><em>다른 곳</em>을 찾아보세요</h1>
-          <p class="lede">오페라하우스, 하버브리지, 본다이 비치까지. 시드니 명소 24장의 사진마다 숨어 있는 <strong>6개의 차이</strong>를 찾는 게임입니다. 천천히 즐기면 약 2시간 분량.</p>
+          <p class="lede">오페라하우스와 본다이 비치부터 해리스 파이, 팀탐, 코알라 인형까지. 시드니 명소·맛집·메뉴·기념품 <strong id="home-count">—</strong>장면마다 숨은 <strong>6개의 차이</strong>를 찾아보세요. 사진 속 사람·물건이 사라지거나, 늘어나거나, 옮겨지거나, 색이 바뀝니다.</p>
           <div class="hero-actions">
             <button id="btn-continue" class="btn primary lg">이어서 하기</button>
             <button id="btn-levels" class="btn ghost lg">레벨 선택</button>
           </div>
           <dl class="hero-stats">
-            <div><dt>진행률</dt><dd id="stat-progress">0 / 24</dd></div>
+            <div><dt>진행률</dt><dd id="stat-progress">0 / 0</dd></div>
             <div><dt>플레이 시간</dt><dd id="stat-time">0분</dd></div>
             <div><dt>찾은 별</dt><dd id="stat-stars">0</dd></div>
           </dl>
@@ -87,7 +88,7 @@
     <section id="screen-levels" class="screen" aria-label="레벨 선택">
       <div class="section-head">
         <div>
-          <p class="eyebrow">24 SCENES</p>
+          <p class="eyebrow" id="levels-eyebrow">SCENES</p>
           <h2>레벨 선택</h2>
         </div>
         <div class="section-tools">
@@ -95,64 +96,77 @@
           <button id="btn-credits" class="btn small ghost">사진 출처</button>
         </div>
       </div>
+      <div id="level-filter" class="chips" role="tablist" aria-label="카테고리"></div>
       <div id="level-grid" class="level-grid"></div>
     </section>
 
     <!-- ── 플레이 ─────────────────────────────────────────── -->
     <section id="screen-play" class="screen" aria-label="플레이">
-      <div class="play-head">
-        <button id="btn-exit" class="icon-btn" aria-label="레벨 선택으로">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
-        </button>
-        <div class="play-title">
-          <h2 id="play-landmark">—</h2>
-          <p id="play-sub">—</p>
-        </div>
-        <div class="play-hud">
-          <div class="hud-item time"><span>남은 시간</span><strong id="hud-time">05:00</strong></div>
-          <div class="hud-item"><span>점수</span><strong id="hud-score">0</strong></div>
-          <div class="hud-item"><span>힌트</span><strong id="hud-hints">3</strong></div>
+      <div class="play-wrap">
+        <div class="play-head">
+          <button id="btn-exit" class="icon-btn" aria-label="레벨 선택으로">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div class="play-title">
+            <h2 id="play-landmark">—</h2>
+            <p id="play-sub">—</p>
+          </div>
+          <div class="hud-item time"><span>남은 시간</span><strong id="hud-time">05:00</strong><em id="hud-penalty" class="penalty-pop" aria-hidden="true"></em></div>
           <button id="btn-pause" class="icon-btn" aria-label="일시정지" title="일시정지">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>
           </button>
         </div>
-      </div>
 
-      <div id="time-track" class="time-track" role="progressbar" aria-label="남은 시간" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-        <div id="time-bar" class="time-fill"></div>
-      </div>
+        <div id="time-track" class="time-track" role="progressbar" aria-label="남은 시간" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <div id="time-bar" class="time-fill"></div>
+        </div>
 
-      <div class="diff-bar">
-        <div id="diff-dots" class="diff-dots" aria-label="찾은 차이"></div>
-        <p id="diff-hintline" class="diff-hintline">두 사진에서 다른 곳 6개를 찾으세요.</p>
-      </div>
+        <div class="play-bar">
+          <div id="diff-dots" class="diff-dots" aria-label="찾은 차이"></div>
+          <p id="diff-hintline" class="diff-hintline">다른 곳 6개를 찾으세요 · 잘못 누르면 <b>-10초</b></p>
+          <div class="hud-item score"><span>점수</span><strong id="hud-score">0</strong></div>
+          <button id="btn-zoom-reset" class="btn tiny ghost" hidden>확대 해제</button>
+          <button id="btn-hint" class="btn tiny hint-btn" aria-label="힌트">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.6.5.9 1.2.9 2h5.4c0-.8.3-1.5.9-2A6 6 0 0012 3z"/></svg>
+            <span class="hint-label">힌트</span> <b id="hud-hints">3</b>
+          </button>
+        </div>
 
-      <div class="board" id="board">
-        <figure class="panel" data-side="a">
-          <div class="pic" id="pic-a">
-            <img id="img-a" alt="시드니 명소 원본 사진" draggable="false">
-            <div class="markers" id="markers-a"></div>
-            <div class="click-fx" id="fx-a"></div>
+        <div class="board" id="board">
+          <figure class="panel" data-side="a">
+            <div class="pic" id="pic-a">
+              <div class="zoomable">
+                <img id="img-a" alt="시드니 사진 원본" draggable="false">
+                <div class="markers" id="markers-a"></div>
+              </div>
+              <div class="click-fx" id="fx-a"></div>
+              <span class="pic-tag">A</span>
+            </div>
+          </figure>
+          <figure class="panel" data-side="b">
+            <div class="pic" id="pic-b">
+              <div class="zoomable">
+                <img id="img-b" alt="차이가 숨어 있는 사진" draggable="false">
+                <div class="markers" id="markers-b"></div>
+              </div>
+              <div class="click-fx" id="fx-b"></div>
+              <span class="pic-tag b">B</span>
+            </div>
+          </figure>
+        </div>
+
+        <aside id="info-card" class="info-card" aria-label="장소 설명">
+          <div class="info-top">
+            <span id="info-cat" class="info-cat">명소</span>
+            <h3 id="info-name">—</h3>
+            <span id="info-en" class="info-en"></span>
           </div>
-          <figcaption><span class="tag">A</span> 원본</figcaption>
-        </figure>
-        <div class="board-divider" aria-hidden="true"><span>VS</span></div>
-        <figure class="panel" data-side="b">
-          <div class="pic" id="pic-b">
-            <img id="img-b" alt="차이가 숨어 있는 수정된 사진" draggable="false">
-            <div class="markers" id="markers-b"></div>
-            <div class="click-fx" id="fx-b"></div>
-          </div>
-          <figcaption><span class="tag tag-b">B</span> 다른 그림</figcaption>
-        </figure>
-      </div>
-
-      <div class="play-foot">
-        <button id="btn-hint" class="btn small hint-btn">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.6.5.9 1.2.9 2h5.4c0-.8.3-1.5.9-2A6 6 0 0012 3z"/></svg>
-          힌트 <span id="hint-cost">-120</span>
-        </button>
-        <p class="foot-note">사진 속 다른 곳을 직접 눌러보세요 · <kbd>H</kbd> 힌트 · <kbd>Esc</kbd> 일시정지</p>
+          <p class="info-place">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.2A7 7 0 005 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/></svg>
+            <span id="info-place">—</span>
+          </p>
+          <p id="info-desc" class="info-desc">—</p>
+        </aside>
       </div>
 
       <div id="loading" class="loading" hidden>
@@ -178,7 +192,7 @@
 
   <footer class="site-foot">
     <span>시드니 틀린그림찾기 · 개인 프로젝트</span>
-    <span id="foot-version">v1</span>
+    <span id="foot-version">v2</span>
   </footer>
 </div>
 
@@ -205,9 +219,10 @@
       <div><span>걸린 시간</span><strong id="result-time">00:00</strong></div>
       <div><span>획득 점수</span><strong id="result-score">0</strong></div>
       <div><span>힌트 사용</span><strong id="result-hints">0</strong></div>
-      <div><span>잘못 클릭</span><strong id="result-wrong">0</strong></div>
+      <div><span>잘못 누름 (시간 감점)</span><strong id="result-wrong">0</strong></div>
     </div>
     <p id="result-note" class="muted"></p>
+    <ul id="result-diffs" class="result-diffs"></ul>
     <div class="modal-actions">
       <button id="btn-next" class="btn primary">다음 라운드</button>
       <button id="btn-retry" class="btn ghost" hidden>다시 도전</button>

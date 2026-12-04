@@ -7,10 +7,14 @@
   const LEVELS = Array.isArray(window.LEVELS) ? window.LEVELS : [];
   const CREDITS = Array.isArray(window.CREDITS) ? window.CREDITS : [];
 
+  const CATEGORIES = window.CATEGORIES || {};
+
   const STORE_KEY = "sydney-spot-v1";
   const DIFF_SCORE = 100;
   const HINT_COST = 120;
-  const WRONG_COST = 25;
+  const WRONG_PENALTY = 10;   // seconds taken off the clock for a wrong tap
+  const WRONG_COOLDOWN = 450; // ms: a double-tap only costs once
+  const TAP_TOLERANCE = 20;   // px of finger slack around an object
   const HINTS_PER_ROUND = 3;
   const TIME_LIMIT = { 1: 300, 2: 270 }; // seconds per round (5:00 / 4:30)
 
@@ -22,6 +26,7 @@
     completed: {},
     totalTime: 0,
     lastIndex: 0,
+    filter: "all",
     sound: true,
     motion: false,
     preload: true,
@@ -127,10 +132,12 @@
     if (!screens[name]) return;
     activeScreen = name;
     Object.keys(screens).forEach((k) => screens[k].classList.toggle("active", k === name));
+    document.body.classList.toggle("in-play", name === "play");
     if (name === "levels") renderLevelGrid();
     if (name === "home") renderHomeStats();
     if (name !== "play") stopTimer();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: name === "play" ? "auto" : "smooth" });
+    if (name === "play") requestAnimationFrame(layoutBoard);
   }
 
   $$("[data-nav]").forEach((el) => {
@@ -155,10 +162,11 @@
     $("#stat-progress").textContent = completedCount() + " / " + LEVELS.length;
     $("#stat-time").textContent = store.totalTime > 0 ? fmtMinutes(store.totalTime) : "0분";
     $("#stat-stars").textContent = totalStars() + " / " + (LEVELS.length * 3);
+    $("#home-count").textContent = String(LEVELS.length);
     const next = nextLevelIndex();
     const btn = $("#btn-continue");
     btn.textContent = completedCount() === 0 ? "시작하기" : (next === -1 ? "다시 둘러보기" : "이어서 하기");
-    $("#foot-version").textContent = "v1 · " + LEVELS.length + " scenes";
+    $("#foot-version").textContent = "v2 · " + LEVELS.length + " scenes";
   }
 
   function nextLevelIndex() {
@@ -171,6 +179,32 @@
   /* ── level grid ────────────────────────────────────────── */
   let gridBuilt = false;
 
+  function activeFilter() {
+    return store.filter === "all" || CATEGORIES[store.filter] ? store.filter : "all";
+  }
+
+  function renderFilter() {
+    const box = $("#level-filter");
+    box.innerHTML = "";
+    ["all"].concat(Object.keys(CATEGORIES)).forEach((k) => {
+      const list = k === "all" ? LEVELS : LEVELS.filter((l) => l.category === k);
+      if (!list.length) return;
+      const done = list.filter((l) => store.completed[l.id]).length;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (activeFilter() === k ? " active" : "");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", activeFilter() === k ? "true" : "false");
+      b.innerHTML = escapeHtml(k === "all" ? "전체" : CATEGORIES[k]) + " <small>" + done + "/" + list.length + "</small>";
+      b.addEventListener("click", () => {
+        store.filter = k;
+        saveStore();
+        renderLevelGrid();
+      });
+      box.appendChild(b);
+    });
+  }
+
   function renderLevelGrid() {
     const grid = $("#level-grid");
     if (!gridBuilt) {
@@ -182,12 +216,12 @@
         card.dataset.index = String(i);
         card.innerHTML =
           '<div class="thumb">' +
-          '<img src="' + lv.thumb + '" alt="' + escapeHtml(lv.landmark) + ' 사진" loading="lazy" decoding="async">' +
+          '<img src="' + lv.thumb + '" alt="' + escapeHtml(lv.name) + ' 사진" loading="lazy" decoding="async">' +
           '<div class="overlay"></div>' +
-          '<span class="card-badge">ROUND ' + lv.round + "</span>" +
+          '<span class="card-badge"></span>' +
           '<span class="card-stars" data-stars></span>' +
           '<span class="card-meta">' +
-          '<span><span class="landmark">' + escapeHtml(lv.landmark) + '</span>' +
+          '<span><span class="landmark">' + escapeHtml(lv.name) + '</span>' +
           '<span class="round">' + escapeHtml(lv.difficulty) + " · " + lv.diffs.length + "개 차이</span></span>" +
           "</span></div>";
         card.addEventListener("click", () => startRound(i));
@@ -196,11 +230,15 @@
       grid.appendChild(frag);
       gridBuilt = true;
     }
+    renderFilter();
+    $("#levels-eyebrow").textContent = LEVELS.length + " SCENES";
+    const f = activeFilter();
     $$(".level-card", grid).forEach((card) => {
       const lv = LEVELS[Number(card.dataset.index)];
       const rec = store.completed[lv.id];
+      card.hidden = !(f === "all" || lv.category === f);
       const badge = $(".card-badge", card);
-      badge.textContent = rec ? "CLEARED" : "ROUND " + lv.round;
+      badge.textContent = rec ? "CLEARED" : (CATEGORIES[lv.category] || "");
       badge.classList.toggle("done", !!rec);
       $("[data-stars]", card).textContent = rec ? starString(rec.stars) : "";
     });
@@ -219,6 +257,8 @@
     found: new Set(),
     hints: HINTS_PER_ROUND,
     wrong: 0,
+    penalty: 0,
+    lastWrong: 0,
     score: 0,
     accumulated: 0,
     segmentStart: 0,
@@ -228,6 +268,8 @@
     timerId: null,
     hintTimeout: null,
     hintMarkers: [],
+    hintDiff: -1,
+    msgTimer: null,
     loadingToken: 0,
   };
 
@@ -236,15 +278,21 @@
     imgB: $("#img-b"),
     picA: $("#pic-a"),
     picB: $("#pic-b"),
+    zoomA: $("#pic-a .zoomable"),
+    zoomB: $("#pic-b .zoomable"),
     markersA: $("#markers-a"),
     markersB: $("#markers-b"),
     fxA: $("#fx-a"),
     fxB: $("#fx-b"),
+    board: $("#board"),
     dots: $("#diff-dots"),
+    hintline: $("#diff-hintline"),
     hudTime: $("#hud-time"),
     hudScore: $("#hud-score"),
     hudHints: $("#hud-hints"),
     hintBtn: $("#btn-hint"),
+    penalty: $("#hud-penalty"),
+    zoomReset: $("#btn-zoom-reset"),
     loading: $("#loading"),
     timeBar: $("#time-bar"),
     timeTrack: $("#time-track"),
@@ -254,9 +302,10 @@
     return TIME_LIMIT[(game.level && game.level.round) || 1] || 300;
   }
 
+  // seconds on the clock used so far, wrong-tap penalties included
   function elapsed() {
-    if (game.paused || game.complete) return game.accumulated;
-    return game.accumulated + (Date.now() - game.segmentStart) / 1000;
+    const running = game.paused || game.complete ? 0 : (Date.now() - game.segmentStart) / 1000;
+    return game.accumulated + running + game.penalty;
   }
 
   function remaining() {
@@ -273,14 +322,16 @@
     els.hudTime.classList.toggle("danger", rem <= 30);
   }
 
+  function tick() {
+    renderTime();
+    if (remaining() <= 0) timeUp();
+  }
+
   function startTimer() {
     stopTimer();
     game.segmentStart = Date.now();
     game.paused = false;
-    game.timerId = setInterval(() => {
-      renderTime();
-      if (remaining() <= 0) timeUp();
-    }, 250);
+    game.timerId = setInterval(tick, 250);
     renderTime();
   }
 
@@ -296,10 +347,7 @@
     if (!game.paused || game.complete) return;
     game.segmentStart = Date.now();
     game.paused = false;
-    game.timerId = setInterval(() => {
-      renderTime();
-      if (remaining() <= 0) timeUp();
-    }, 250);
+    game.timerId = setInterval(tick, 250);
   }
 
   function stopTimer() {
@@ -324,6 +372,101 @@
     }
   }
 
+  function setLine(html, good, ms) {
+    clearTimeout(game.msgTimer);
+    els.hintline.innerHTML = html;
+    els.hintline.classList.toggle("good", !!good);
+    if (ms) game.msgTimer = setTimeout(defaultLine, ms);
+  }
+
+  function defaultLine() {
+    if (!game.level) return;
+    const left = game.level.diffs.length - game.found.size;
+    setLine("다른 곳 " + left + "개 남음 · 잘못 누르면 <b>-" + WRONG_PENALTY + "초</b>", false);
+  }
+
+  /* ── board layout: both photos always fit the screen ────── */
+  const view = { s: 1, tx: 0, ty: 0 };
+  const MAX_ZOOM = 5;
+  let picW = 0;
+  let picH = 0;
+
+  function layoutBoard() {
+    if (!game.level) return;
+    const wrap = $(".play-wrap");
+    if (!wrap || !wrap.clientHeight) return;
+    const kids = Array.from(wrap.children).filter((c) => c !== els.board && c.id !== "info-card");
+    const rowGap = parseFloat(getComputedStyle(wrap).rowGap) || 8;
+    const fixed = kids.reduce((sum, c) => sum + c.offsetHeight, 0) + rowGap * (kids.length + 1);
+    const compact = window.innerWidth <= 760;
+    const infoMin = compact ? 92 : 110;
+    const availH = Math.max(120, wrap.clientHeight - fixed - infoMin);
+    const availW = Math.min(wrap.clientWidth, 1180);
+    const ar = game.level.width / game.level.height;
+    const gap = 8;
+
+    let sw = (availH - gap) / 2 * ar;
+    let sh = (availH - gap) / 2;
+    if (sw > availW) { sw = availW; sh = sw / ar; }
+
+    let pw = (availW - gap) / 2;
+    let ph = pw / ar;
+    if (ph > availH) { ph = availH; pw = ph * ar; }
+
+    const stack = sw * sh >= pw * ph;
+    const w = Math.floor(stack ? sw : pw);
+    const h = Math.floor(stack ? sh : ph);
+    els.board.className = "board " + (stack ? "stack" : "side");
+    els.board.style.height = (stack ? h * 2 + gap : h) + "px";
+    [els.picA, els.picB].forEach((p) => { p.style.width = w + "px"; p.style.height = h + "px"; });
+    picW = w;
+    picH = h;
+    clampView();
+    applyView();
+  }
+
+  let layoutQueued = false;
+  function queueLayout() {
+    if (layoutQueued) return;
+    layoutQueued = true;
+    requestAnimationFrame(() => { layoutQueued = false; layoutBoard(); });
+  }
+  window.addEventListener("resize", queueLayout);
+  window.addEventListener("orientationchange", queueLayout);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", queueLayout);
+
+  /* ── shared pan / zoom (both photos move together) ─────── */
+  function clampView() {
+    view.s = clamp(view.s, 1, MAX_ZOOM);
+    view.tx = clamp(view.tx, picW * (1 - view.s), 0);
+    view.ty = clamp(view.ty, picH * (1 - view.s), 0);
+  }
+
+  function applyView() {
+    const t = "translate(" + view.tx + "px," + view.ty + "px) scale(" + view.s + ")";
+    els.zoomA.style.transform = t;
+    els.zoomB.style.transform = t;
+    els.zoomReset.hidden = view.s <= 1.02;
+  }
+
+  function resetView() {
+    view.s = 1; view.tx = 0; view.ty = 0;
+    applyView();
+  }
+
+  // keep the image point under (px, py) fixed while changing scale
+  function zoomAt(px, py, newScale) {
+    const s = clamp(newScale, 1, MAX_ZOOM);
+    const k = s / view.s;
+    view.tx = px - (px - view.tx) * k;
+    view.ty = py - (py - view.ty) * k;
+    view.s = s;
+    clampView();
+    applyView();
+  }
+
+  els.zoomReset.addEventListener("click", resetView);
+
   /* ── round lifecycle ───────────────────────────────────── */
   function preloadImage(src) {
     return new Promise((resolve) => {
@@ -337,6 +480,14 @@
     });
   }
 
+  function fillInfo(lv) {
+    $("#info-cat").textContent = CATEGORIES[lv.category] || "";
+    $("#info-name").textContent = lv.name;
+    $("#info-en").textContent = lv.en || "";
+    $("#info-place").textContent = lv.place || "";
+    $("#info-desc").textContent = lv.desc || "";
+  }
+
   async function startRound(index) {
     if (!LEVELS.length) return;
     game.index = clamp(index, 0, LEVELS.length - 1);
@@ -344,6 +495,8 @@
     game.found = new Set();
     game.hints = HINTS_PER_ROUND;
     game.wrong = 0;
+    game.penalty = 0;
+    game.lastWrong = 0;
     game.score = 0;
     game.accumulated = 0;
     game.paused = true;
@@ -357,34 +510,38 @@
 
     show("play");
     renderLevelGrid();
-    $("#play-landmark").textContent = game.level.landmark;
-    $("#play-sub").textContent = "라운드 " + game.level.round + " · " + game.level.difficulty + " · 제한 " + fmtTime(roundLimit());
+    const lv = game.level;
+    $("#play-landmark").textContent = lv.name;
+    $("#play-sub").textContent = (CATEGORIES[lv.category] || "") + " · " + lv.difficulty + " · 제한 " + fmtTime(roundLimit());
+    fillInfo(lv);
     els.markersA.innerHTML = "";
     els.markersB.innerHTML = "";
     els.fxA.innerHTML = "";
     els.fxB.innerHTML = "";
+    resetView();
     renderTime();
     updateHud();
     renderDots();
+    defaultLine();
+    layoutBoard();
 
     const token = ++game.loadingToken;
     els.loading.hidden = false;
     els.hintBtn.disabled = true;
 
-    const imgA = els.imgA;
-    const imgB = els.imgB;
-    imgA.removeAttribute("src");
-    imgB.removeAttribute("src");
-    await Promise.all([preloadImage(game.level.photo), preloadImage(game.level.altered)]);
+    els.imgA.removeAttribute("src");
+    els.imgB.removeAttribute("src");
+    await Promise.all([preloadImage(lv.photo), preloadImage(lv.altered)]);
     if (token !== game.loadingToken) return;
 
-    imgA.src = game.level.photo;
-    imgB.src = game.level.altered;
+    els.imgA.src = lv.photo;
+    els.imgB.src = lv.altered;
     els.loading.hidden = true;
 
-    // small delay so the layout settles before the clock starts
+    // let the layout settle before the clock starts
     requestAnimationFrame(() => {
       if (token !== game.loadingToken) return;
+      layoutBoard();
       startTimer();
       updateHud();
       if (store.preload) idlePreload(game.index + 1);
@@ -401,39 +558,148 @@
     else setTimeout(run, 1200);
   }
 
-  /* ── clicking ──────────────────────────────────────────── */
-  function attachBoard(pic, side) {
-    pic.addEventListener("pointerup", (e) => {
-      if (e.button !== undefined && e.button !== 0) return;
+  /* ── touch / mouse input ───────────────────────────────── */
+  const TAP_SLOP = 9;      // px a finger may drift and still count as a tap
+  let lastMultiTouch = 0;
+
+  function attachBoard(pic) {
+    const pts = new Map();
+    let gesture = null;
+    let pinch = null;
+
+    function rel(clientX, clientY) {
+      const r = pic.getBoundingClientRect();
+      return { x: clientX - r.left, y: clientY - r.top };
+    }
+
+    function startPinch() {
+      const [a, b] = Array.from(pts.values());
+      const mid = rel((a.x + b.x) / 2, (a.y + b.y) / 2);
+      pinch = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        s0: view.s, tx0: view.tx, ty0: view.ty,
+        // the image point that sits under the pinch centre
+        ix: (mid.x - view.tx) / view.s,
+        iy: (mid.y - view.ty) / view.s,
+      };
+    }
+
+    function updatePinch() {
+      const [a, b] = Array.from(pts.values());
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const mid = rel((a.x + b.x) / 2, (a.y + b.y) / 2);
+      const s = clamp(pinch.s0 * dist / pinch.dist, 1, MAX_ZOOM);
+      view.s = s;
+      view.tx = mid.x - pinch.ix * s;
+      view.ty = mid.y - pinch.iy * s;
+      clampView();
+      applyView();
+    }
+
+    pic.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       if (!game.level || game.complete) return;
-      const img = pic.querySelector("img");
-      const rect = img.getBoundingClientRect();
-      if (!rect.width) return;
-      const x = (e.clientX - rect.left) / rect.width;
-      const y = (e.clientY - rect.top) / rect.height;
-      if (x < 0 || x > 1 || y < 0 || y > 1) return;
-      handleGuess(x, y, pic);
+      try { pic.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) {
+        gesture = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, multi: false };
+      } else {
+        if (gesture) gesture.multi = true;
+        if (pts.size === 2) startPinch();
+      }
     });
+
+    pic.addEventListener("pointermove", (e) => {
+      const prev = pts.get(e.pointerId);
+      if (!prev) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size >= 2 && pinch) { updatePinch(); return; }
+      if (!gesture) return;
+      if (!gesture.moved && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > TAP_SLOP) gesture.moved = true;
+      if (gesture.moved && view.s > 1) {
+        view.tx += e.clientX - prev.x;
+        view.ty += e.clientY - prev.y;
+        clampView();
+        applyView();
+      }
+    });
+
+    function end(e) {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (pts.size === 0 && gesture) {
+        const g = gesture;
+        gesture = null;
+        pinch = null;
+        if (g.multi) lastMultiTouch = performance.now();
+        const isTap = e.type === "pointerup" && !g.moved && !g.multi && performance.now() - g.t < 700;
+        if (isTap && performance.now() - lastMultiTouch > 250) onTap(pic, e.clientX, e.clientY);
+      } else if (pts.size === 1) {
+        // one finger left after a pinch: keep panning, never tap
+        pinch = null;
+        if (gesture) { gesture.moved = true; gesture.multi = true; }
+        const rest = Array.from(pts.values())[0];
+        gesture = gesture || { x: rest.x, y: rest.y, t: 0, moved: true, multi: true };
+      }
+    }
+    pic.addEventListener("pointerup", end);
+    pic.addEventListener("pointercancel", end);
+    pic.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    // desktop: wheel zoom around the cursor
+    pic.addEventListener("wheel", (e) => {
+      if (!game.level || game.complete) return;
+      e.preventDefault();
+      const p = rel(e.clientX, e.clientY);
+      zoomAt(p.x, p.y, view.s * Math.exp(-e.deltaY * 0.0016));
+    }, { passive: false });
   }
 
-  function handleGuess(x, y, pic) {
-    const level = game.level;
-    const aspect = level.width / level.height;
-    let hit = -1;
-    for (let i = 0; i < level.diffs.length; i++) {
-      if (game.found.has(i)) continue;
-      const d = level.diffs[i];
-      const dx = x - d.x;
-      const dy = (y - d.y) / aspect;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist <= d.r * 1.12) { hit = i; break; }
-    }
+  function onTap(pic, clientX, clientY) {
+    if (!game.level || game.complete || game.paused) return;
+    const zoomEl = pic.querySelector(".zoomable");
+    const rect = zoomEl.getBoundingClientRect();
+    if (!rect.width) return;
+    const x = (clientX - rect.left) / rect.width;
+    const y = (clientY - rect.top) / rect.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
 
-    if (hit >= 0) {
-      foundDiff(hit);
-    } else {
-      wrongGuess(x, y, pic);
-    }
+    const hit = findHit(x, y, rect);
+    if (hit >= 0) { foundDiff(hit); return; }
+    if (isOnFound(x, y, rect)) return; // tapping something already found is free
+    const pr = pic.getBoundingClientRect();
+    wrongGuess((clientX - pr.left) / pr.width, (clientY - pr.top) / pr.height);
+  }
+
+  // distance to a region in "tolerance units": <= 1 is a hit. Tolerance is in
+  // screen pixels, so it stays finger-sized on phones and tightens when zoomed.
+  function regionScore(r, x, y, rect) {
+    const hw = (r.w || r.r) * rect.width / 2 + TAP_TOLERANCE;
+    const hh = (r.h || r.r) * rect.height / 2 + TAP_TOLERANCE;
+    const dx = (x - r.x) * rect.width;
+    const dy = (y - r.y) * rect.height;
+    if (Math.abs(dx) > hw || Math.abs(dy) > hh) return Infinity;
+    return (dx * dx) / (hw * hw) + (dy * dy) / (hh * hh);
+  }
+
+  function findHit(x, y, rect) {
+    let best = -1;
+    let bestScore = Infinity;
+    game.level.diffs.forEach((d, i) => {
+      if (game.found.has(i)) return;
+      (d.regions || [d]).forEach((r) => {
+        const sc = regionScore(r, x, y, rect);
+        if (sc < bestScore) { bestScore = sc; best = i; }
+      });
+    });
+    return best;
+  }
+
+  function isOnFound(x, y, rect) {
+    return Array.from(game.found).some((i) => {
+      const d = game.level.diffs[i];
+      return (d.regions || [d]).some((r) => regionScore(r, x, y, rect) < Infinity);
+    });
   }
 
   function foundDiff(i) {
@@ -441,8 +707,8 @@
     game.found.add(i);
     game.score += DIFF_SCORE;
     audio.correct();
-    addMarker(els.markersA, d);
-    addMarker(els.markersB, d);
+    if (navigator.vibrate) navigator.vibrate(18);
+    (d.regions || [d]).forEach((r) => { addMarker(els.markersA, r); addMarker(els.markersB, r); });
 
     const dot = els.dots.children[i];
     if (dot) dot.classList.add("found");
@@ -456,37 +722,71 @@
     });
 
     updateHud();
-
-    if (game.found.size === game.level.diffs.length) finishRound();
+    if (game.found.size === game.level.diffs.length) {
+      setLine("모두 찾았어요!", true);
+      finishRound();
+    } else {
+      setLine("찾았어요! " + escapeHtml(d.msg || "차이를 찾았어요"), true, 4200);
+    }
   }
 
-  function wrongGuess(x, y, pic) {
+  function wrongGuess(fx, fy) {
+    const now = performance.now();
+    const charge = now - game.lastWrong > WRONG_COOLDOWN;
+    game.lastWrong = now;
+
+    [els.fxA, els.fxB].forEach((layer) => {
+      const mark = document.createElement("span");
+      mark.className = "click-x";
+      mark.style.left = (fx * 100) + "%";
+      mark.style.top = (fy * 100) + "%";
+      layer.appendChild(mark);
+      if (charge) {
+        const pen = document.createElement("span");
+        pen.className = "click-pen";
+        pen.textContent = "-" + WRONG_PENALTY + "초";
+        pen.style.left = (fx * 100) + "%";
+        pen.style.top = (fy * 100) + "%";
+        layer.appendChild(pen);
+        setTimeout(() => pen.remove(), 950);
+      }
+      setTimeout(() => mark.remove(), 850);
+    });
+
+    [els.picA, els.picB].forEach((p) => {
+      p.classList.remove("shake");
+      void p.offsetWidth;
+      p.classList.add("shake");
+      setTimeout(() => p.classList.remove("shake"), 350);
+    });
+    if (!charge) return;
+
     game.wrong += 1;
-    game.score = Math.max(0, game.score - WRONG_COST);
+    game.penalty += WRONG_PENALTY;
     audio.wrong();
-    updateHud();
+    if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
 
-    const fx = pic.querySelector(".click-fx");
-    const mark = document.createElement("span");
-    mark.className = "click-x";
-    mark.style.left = (x * 100) + "%";
-    mark.style.top = (y * 100) + "%";
-    fx.appendChild(mark);
-    setTimeout(() => mark.remove(), 750);
+    els.penalty.textContent = "-" + WRONG_PENALTY + "초";
+    els.penalty.classList.remove("show");
+    void els.penalty.offsetWidth;
+    els.penalty.classList.add("show");
+    [els.hudTime].forEach((n) => { n.classList.remove("hit"); void n.offsetWidth; n.classList.add("hit"); });
+    els.timeTrack.classList.remove("hit");
+    void els.timeTrack.offsetWidth;
+    els.timeTrack.classList.add("hit");
 
-    pic.classList.remove("shake");
-    void pic.offsetWidth;
-    pic.classList.add("shake");
-    setTimeout(() => pic.classList.remove("shake"), 350);
+    renderTime();
+    if (remaining() <= 0) timeUp();
   }
 
-  function addMarker(layer, d) {
+  function addMarker(layer, r, cls) {
     const el = document.createElement("div");
-    el.className = "marker";
-    el.style.setProperty("--mx", d.x);
-    el.style.setProperty("--my", d.y);
-    el.style.setProperty("--mr", d.r);
+    el.className = "marker" + (cls ? " " + cls : "");
+    el.style.setProperty("--mx", r.x);
+    el.style.setProperty("--my", r.y);
+    el.style.setProperty("--mr", r.r);
     layer.appendChild(el);
+    return el;
   }
 
   function clearHintMarkers() {
@@ -502,13 +802,13 @@
   }
 
   function useHint() {
-    if (!game.level || game.complete) return;
+    if (!game.level || game.complete || game.paused) return;
     if (game.hints <= 0) return;
-    const remaining = game.level.diffs.map((_, i) => i).filter((i) => !game.found.has(i));
-    if (!remaining.length) return;
+    const left = game.level.diffs.map((_, i) => i).filter((i) => !game.found.has(i));
+    if (!left.length) return;
 
     clearHintMarkers();
-    const pick = remaining[Math.floor(Math.random() * remaining.length)];
+    const pick = left[Math.floor(Math.random() * left.length)];
     game.hintDiff = pick;
     const d = game.level.diffs[pick];
     game.hints -= 1;
@@ -516,19 +816,21 @@
     audio.hint();
     updateHud();
 
-    [els.markersA, els.markersB].forEach((layer) => {
-      const el = document.createElement("div");
-      el.className = "marker hint";
-      el.style.setProperty("--mx", d.x);
-      el.style.setProperty("--my", d.y);
-      el.style.setProperty("--mr", d.r);
-      layer.appendChild(el);
-      game.hintMarkers.push(el);
+    (d.regions || [d]).forEach((r) => {
+      [els.markersA, els.markersB].forEach((layer) => game.hintMarkers.push(addMarker(layer, r, "hint")));
     });
 
-    game.hintTimeout = setTimeout(() => {
-      clearHintMarkers();
-    }, 3200);
+    game.hintTimeout = setTimeout(clearHintMarkers, 3200);
+  }
+
+  function revealMissed() {
+    game.level.diffs.forEach((d, i) => {
+      if (game.found.has(i)) return;
+      (d.regions || [d]).forEach((r) => {
+        addMarker(els.markersA, r, "missed");
+        addMarker(els.markersB, r, "missed");
+      });
+    });
   }
 
   /* ── finishing ─────────────────────────────────────────── */
@@ -537,10 +839,12 @@
     game.timedOut = true;
     pauseTimer();
     game.complete = true;
-    game.accumulated = roundLimit();
+    game.accumulated = Math.max(0, roundLimit() - game.penalty);
     renderTime();
-    toast("시간 종료! 찾은 만큼 기록합니다.", 3200);
+    toast("시간 종료! 못 찾은 곳을 표시했어요.", 3200);
     audio.wrong();
+    clearHintMarkers();
+    revealMissed();
     showResultForState();
   }
 
@@ -549,7 +853,7 @@
     const sec = elapsed();
     pauseTimer();
     game.complete = true;
-    game.accumulated = sec;
+    game.accumulated = Math.max(0, sec - game.penalty);
     renderTime();
     audio.complete();
     showResultForState();
@@ -596,6 +900,7 @@
     const last = game.index === LEVELS.length - 1;
     const cleared = game.found.size === lv.diffs.length;
     $("#result-eyebrow").textContent = cleared ? (last ? "JOURNEY COMPLETE" : "ROUND CLEAR") : "TIME UP";
+    const diffNotes = lv.diffs.map((d) => d.msg).filter(Boolean);
     $("#result-title").textContent = cleared
       ? (last ? "시드니 한 바퀴 완주!" : resultTitle(stars))
       : "시간이 끝났어요";
@@ -620,8 +925,16 @@
       : ("시간 종료 · " + game.found.size + " / " + lv.diffs.length + "개를 찾았습니다.");
     if (cleared && timeBonus > 0) note += " 시간 보너스 +" + timeBonus;
     if (usedHints > 0) note += " · 힌트 " + usedHints + "회 사용";
-    if (game.wrong > 0) note += " · 잘못 클릭 " + game.wrong + "회";
+    if (game.wrong > 0) note += " · 잘못 누름 " + game.wrong + "회 (+" + game.wrong * WRONG_PENALTY + "초)";
     $("#result-note").textContent = note;
+    const list = $("#result-diffs");
+    list.innerHTML = "";
+    diffNotes.forEach((m, i) => {
+      const li = document.createElement("li");
+      li.textContent = m;
+      li.className = game.found.has(i) ? "ok" : "miss";
+      list.appendChild(li);
+    });
 
     $("#btn-next").textContent = last ? "레벨 선택으로" : "다음 라운드";
     $("#btn-next").dataset.action = last ? "levels" : "next";
@@ -818,6 +1131,16 @@
   window.addEventListener("offline", () => { refreshOnline(); toast("오프라인 모드 · 저장된 게임은 그대로 플레이할 수 있어요."); });
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    // The worker only becomes active after every file was precached
+    // (cache.addAll is all-or-nothing), so "ready" really means offline-safe.
+    const cachePill = $("#cache-pill");
+    const showCache = (ready) => {
+      cachePill.hidden = false;
+      cachePill.classList.toggle("ready", ready);
+      cachePill.textContent = ready ? "오프라인 준비 완료 ✓" : "오프라인 준비 중…";
+    };
+    if (!navigator.serviceWorker.controller) showCache(false);
+    navigator.serviceWorker.ready.then(() => showCache(true)).catch(() => {});
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js").then((reg) => {
         reg.addEventListener("updatefound", () => {
@@ -834,8 +1157,8 @@
   }
 
   /* ── boot ──────────────────────────────────────────────── */
-  attachBoard(els.picA, "a");
-  attachBoard(els.picB, "b");
+  attachBoard(els.picA);
+  attachBoard(els.picB);
 
   syncSettingsUI();
   refreshOnline();
