@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시드니 틀린그림찾기</title>
+<meta name="description" content="시드니 명소 사진으로 즐기는 틀린그림찾기. 24개 장면, 약 2시간 분량. 오프라인에서도 플레이할 수 있습니다.">
+<meta name="theme-color" content="#0b1b2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="시드니 틀린그림">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <a class="brand" href="#" data-nav="home" aria-label="홈으로">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="34" height="34"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 30c8-9 24-9 32 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 30c0-6 5-11 12-11s12 5 12 11" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="34" cy="15" r="3" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-text">Sydney<span>틀린그림찾기</span></span>
+    </a>
+    <div class="top-actions">
+      <span id="offline-pill" class="pill pill-offline" hidden>오프라인</span>
+      <button id="btn-install" class="btn tiny primary" hidden>앱으로 설치</button>
+      <button id="btn-settings" class="icon-btn" aria-label="설정" title="설정">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ── 홈 ─────────────────────────────────────────────── -->
+    <section id="screen-home" class="screen active" aria-label="홈">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">SYDNEY · SPOT THE DIFFERENCE</p>
+          <h1>시드니의 풍경 속에서<br><em>다른 곳</em>을 찾아보세요</h1>
+          <p class="lede">오페라하우스, 하버브리지, 본다이 비치까지. 시드니 명소 24장의 사진마다 숨어 있는 <strong>6개의 차이</strong>를 찾는 게임입니다. 천천히 즐기면 약 2시간 분량.</p>
+          <div class="hero-actions">
+            <button id="btn-continue" class="btn primary lg">이어서 하기</button>
+            <button id="btn-levels" class="btn ghost lg">레벨 선택</button>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>진행률</dt><dd id="stat-progress">0 / 24</dd></div>
+            <div><dt>플레이 시간</dt><dd id="stat-time">0분</dd></div>
+            <div><dt>찾은 별</dt><dd id="stat-stars">0</dd></div>
+          </dl>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 520 420" class="art-svg">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#12314a"/><stop offset="1" stop-color="#0b1b2b"/>
+              </linearGradient>
+              <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1f6f8b"/><stop offset="1" stop-color="#0d3347"/>
+              </linearGradient>
+            </defs>
+            <rect width="520" height="420" rx="28" fill="url(#sky)"/>
+            <circle cx="392" cy="96" r="38" fill="#f4c97a" opacity=".9"/>
+            <path d="M0 268h520v152H0z" fill="url(#water)"/>
+            <path d="M0 268c80-10 150 8 240 2s160-14 280 4v18c-120-14-190 2-280 6S70 288 0 286z" fill="#0e2a3d" opacity=".55"/>
+            <g stroke="#e8c79a" stroke-width="5" fill="none" stroke-linecap="round">
+              <path d="M44 258c60-118 372-118 432 0"/>
+              <path d="M44 258h432"/>
+              <path d="M92 258v-34M148 258v-58M208 258v-70M268 258v-72M328 258v-62M388 258v-42M432 258v-24"/>
+            </g>
+            <g fill="#f7f2e8">
+              <path d="M300 250c0-26 20-46 46-46s46 20 46 46z" opacity=".92"/>
+              <path d="M292 250c0-18 14-32 32-32s32 14 32 32z" opacity=".55"/>
+            </g>
+            <g stroke="#9fd3e2" stroke-width="2" opacity=".5">
+              <path d="M60 320h90M120 340h120M200 312h80M320 336h120M400 314h70"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 레벨 선택 ──────────────────────────────────────── -->
+    <section id="screen-levels" class="screen" aria-label="레벨 선택">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">24 SCENES</p>
+          <h2>레벨 선택</h2>
+        </div>
+        <div class="section-tools">
+          <button id="btn-resume" class="btn small primary">이어서 하기</button>
+          <button id="btn-credits" class="btn small ghost">사진 출처</button>
+        </div>
+      </div>
+      <div id="level-grid" class="level-grid"></div>
+    </section>
+
+    <!-- ── 플레이 ─────────────────────────────────────────── -->
+    <section id="screen-play" class="screen" aria-label="플레이">
+      <div class="play-head">
+        <button id="btn-exit" class="icon-btn" aria-label="레벨 선택으로">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="play-title">
+          <h2 id="play-landmark">—</h2>
+          <p id="play-sub">—</p>
+        </div>
+        <div class="play-hud">
+          <div class="hud-item"><span>시간</span><strong id="hud-time">00:00</strong></div>
+          <div class="hud-item"><span>점수</span><strong id="hud-score">0</strong></div>
+          <div class="hud-item"><span>힌트</span><strong id="hud-hints">3</strong></div>
+          <button id="btn-pause" class="icon-btn" aria-label="일시정지" title="일시정지">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="diff-bar">
+        <div id="diff-dots" class="diff-dots" aria-label="찾은 차이"></div>
+        <p id="diff-hintline" class="diff-hintline">두 사진에서 다른 곳 6개를 찾으세요.</p>
+      </div>
+
+      <div class="board" id="board">
+        <figure class="panel" data-side="a">
+          <div class="pic" id="pic-a">
+            <img id="img-a" alt="시드니 명소 원본 사진" draggable="false">
+            <div class="markers" id="markers-a"></div>
+            <div class="click-fx" id="fx-a"></div>
+          </div>
+          <figcaption><span class="tag">A</span> 원본</figcaption>
+          <button class="zoom-btn" data-zoom="a" aria-label="A 사진 확대">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/></svg>
+          </button>
+        </figure>
+        <div class="board-divider" aria-hidden="true"><span>VS</span></div>
+        <figure class="panel" data-side="b">
+          <div class="pic" id="pic-b">
+            <img id="img-b" alt="차이가 숨어 있는 수정된 사진" draggable="false">
+            <div class="markers" id="markers-b"></div>
+            <div class="click-fx" id="fx-b"></div>
+          </div>
+          <figcaption><span class="tag tag-b">B</span> 다른 그림</figcaption>
+          <button class="zoom-btn" data-zoom="b" aria-label="B 사진 확대">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/></svg>
+          </button>
+        </figure>
+      </div>
+
+      <div class="play-foot">
+        <button id="btn-hint" class="btn small hint-btn">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.6.5.9 1.2.9 2h5.4c0-.8.3-1.5.9-2A6 6 0 0012 3z"/></svg>
+          힌트 <span id="hint-cost">-120</span>
+        </button>
+        <p class="foot-note">사진을 클릭해 차이를 표시하세요 · <kbd>H</kbd> 힌트 · <kbd>Esc</kbd> 일시정지</p>
+        <button id="btn-zoom-toggle" class="btn small ghost only-mobile">확대 모드</button>
+      </div>
+
+      <div id="loading" class="loading" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p>사진을 불러오는 중…</p>
+      </div>
+    </section>
+
+    <!-- ── 크레딧 ─────────────────────────────────────────── -->
+    <section id="screen-credits" class="screen" aria-label="사진 출처">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">CREDITS</p>
+          <h2>사진 출처 · 라이선스</h2>
+        </div>
+        <button class="btn small ghost" data-nav="levels">돌아가기</button>
+      </div>
+      <p class="credits-note">모든 사진은 Wikimedia Commons에서 가져왔으며, 아래 라이선스에 따라 사용했습니다. 차이를 만들기 위해 일부를 변형했고, 변형본은 원본과 같은 라이선스를 따릅니다.</p>
+      <div id="credits-list" class="credits-list"></div>
+    </section>
+
+  </main>
+
+  <footer class="site-foot">
+    <span>시드니 틀린그림찾기 · 개인 프로젝트</span>
+    <span id="foot-version">v1</span>
+  </footer>
+</div>
+
+<!-- ── 일시정지 ─────────────────────────────────────────────── -->
+<div id="pause" class="overlay" hidden>
+  <div class="modal small">
+    <h3>일시정지</h3>
+    <p class="muted">잠시 숨을 고르세요. 타이머가 멈춰 있습니다.</p>
+    <div class="modal-actions">
+      <button id="btn-resume-play" class="btn primary">계속하기</button>
+      <button id="btn-restart" class="btn ghost">이 라운드 다시</button>
+      <button id="btn-quit" class="btn ghost">레벨 선택으로</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 라운드 결과 ──────────────────────────────────────────── -->
+<div id="result" class="overlay" hidden>
+  <div class="modal result-modal">
+    <p class="eyebrow" id="result-eyebrow">ROUND CLEAR</p>
+    <h3 id="result-title">잘 찾았어요!</h3>
+    <div class="stars" id="result-stars" aria-label="별점"></div>
+    <div class="result-grid">
+      <div><span>걸린 시간</span><strong id="result-time">00:00</strong></div>
+      <div><span>획득 점수</span><strong id="result-score">0</strong></div>
+      <div><span>힌트 사용</span><strong id="result-hints">0</strong></div>
+      <div><span>잘못 클릭</span><strong id="result-wrong">0</strong></div>
+    </div>
+    <p id="result-note" class="muted"></p>
+    <div class="modal-actions">
+      <button id="btn-next" class="btn primary">다음 라운드</button>
+      <button id="btn-result-levels" class="btn ghost">레벨 선택</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 설정 ────────────────────────────────────────────────── -->
+<div id="settings" class="overlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h3>설정</h3>
+      <button class="icon-btn" data-close="settings" aria-label="닫기">✕</button>
+    </div>
+    <label class="switch">
+      <span>효과음</span>
+      <input type="checkbox" id="opt-sound" checked>
+      <i></i>
+    </label>
+    <label class="switch">
+      <span>움직임 줄이기</span>
+      <input type="checkbox" id="opt-motion">
+      <i></i>
+    </label>
+    <label class="switch">
+      <span>이미지 미리 불러오기</span>
+      <input type="checkbox" id="opt-preload" checked>
+      <i></i>
+    </label>
+    <div class="modal-actions">
+      <button id="btn-reset-progress" class="btn ghost danger">진행 기록 초기화</button>
+    </div>
+    <p class="muted small-print">기록은 이 기기의 브라우저에만 저장됩니다. 오프라인에서도 그대로 유지됩니다.</p>
+  </div>
+</div>
+
+<!-- ── 확대 뷰 ──────────────────────────────────────────────── -->
+<div id="zoom" class="zoom" hidden aria-label="확대 보기">
+  <div class="zoom-bar">
+    <div class="seg" role="group" aria-label="사진 선택">
+      <button class="seg-btn active" data-zoom-side="a">A</button>
+      <button class="seg-btn" data-zoom-side="b">B</button>
+    </div>
+    <span id="zoom-scale" class="zoom-scale">100%</span>
+    <button id="zoom-reset" class="btn tiny ghost">원래대로</button>
+    <button id="zoom-close" class="icon-btn" aria-label="확대 닫기">✕</button>
+  </div>
+  <div class="zoom-stage" id="zoom-stage">
+    <div class="zoom-wrap" id="zoom-wrap">
+      <img id="zoom-img" alt="확대한 사진" draggable="false">
+      <div class="markers" id="zoom-markers"></div>
+      <div class="click-fx" id="zoom-fx"></div>
+    </div>
+  </div>
+  <p class="zoom-tip">드래그로 이동 · 휠/핀치로 확대 · 탭하면 차이를 표시</p>
+</div>
+
+<!-- ── 토스트 ───────────────────────────────────────────────── -->
+<div id="toast" class="toast" hidden></div>
+
+<script src="data/levels.js"></script>
+<script src="data/credits.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

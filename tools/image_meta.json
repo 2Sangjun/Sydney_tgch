@@ -1,0 +1,266 @@
+{
+  "opera-house": [
+    {
+      "file": "opera-house-1.jpg",
+      "landmark": "Sydney Opera House",
+      "title": "File:Some of the 1,056,006 tiles that cover the Sydney Opera House's shells (16634656391).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Some_of_the_1,056,006_tiles_that_cover_the_Sydney_Opera_House%27s_shells_(16634656391).jpg",
+      "artist": "Jorge Láscar from Melbourne, Australia",
+      "license": "CC BY 2.0",
+      "width": 1600,
+      "height": 1062
+    },
+    {
+      "file": "opera-house-2.jpg",
+      "landmark": "Sydney Opera House",
+      "title": "File:The Bennelong Restaurant - Sydney Opera House (16610143376).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:The_Bennelong_Restaurant_-_Sydney_Opera_House_(16610143376).jpg",
+      "artist": "Jorge Láscar from Melbourne, Australia",
+      "license": "CC BY 2.0",
+      "width": 1600,
+      "height": 1062
+    }
+  ],
+  "harbour-bridge": [
+    {
+      "file": "harbour-bridge-1.jpg",
+      "landmark": "Sydney Harbour Bridge",
+      "title": "File:Sydney Harbour Bridge hinge.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_Harbour_Bridge_hinge.jpg",
+      "artist": "Martinvl",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "harbour-bridge-2.jpg",
+      "landmark": "Sydney Harbour Bridge",
+      "title": "File:Sydney (AU), Harbour Bridge -- 2019 -- 2114.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Harbour_Bridge_--_2019_--_2114.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "bondi-beach": [
+    {
+      "file": "bondi-beach-1.jpg",
+      "landmark": "Bondi Beach",
+      "title": "File:Sydney (AU), Bondi Beach -- 2019 -- 2354.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Bondi_Beach_--_2019_--_2354.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "bondi-beach-2.jpg",
+      "landmark": "Bondi Beach",
+      "title": "File:Sydney (AU), Bondi To Bronte Coastal Walk -- 2019 -- 2387.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Bondi_To_Bronte_Coastal_Walk_--_2019_--_2387.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "circular-quay": [
+    {
+      "file": "circular-quay-1.jpg",
+      "landmark": "Circular Quay",
+      "title": "File:Writers Walk Circular Quay Thea Astley.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Writers_Walk_Circular_Quay_Thea_Astley.jpg",
+      "artist": "Sardaka",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1069
+    },
+    {
+      "file": "circular-quay-2.jpg",
+      "landmark": "Circular Quay",
+      "title": "File:Writers Walk Circular Quay Rudyard Kipling.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Writers_Walk_Circular_Quay_Rudyard_Kipling.jpg",
+      "artist": "Sardaka",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1069
+    }
+  ],
+  "the-rocks": [
+    {
+      "file": "the-rocks-1.jpg",
+      "landmark": "The Rocks",
+      "title": "File:Sydney The Rocks Argyle Street tunnel seen from the southeast.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_The_Rocks_Argyle_Street_tunnel_seen_from_the_southeast.jpg",
+      "artist": "Ymblanter",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "the-rocks-2.jpg",
+      "landmark": "The Rocks",
+      "title": "File:Sydney The Rocks 95-99 George Street seen in front.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_The_Rocks_95-99_George_Street_seen_in_front.jpg",
+      "artist": "Ymblanter",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "darling-harbour": [
+    {
+      "file": "darling-harbour-1.jpg",
+      "landmark": "Darling Harbour",
+      "title": "File:Sydney (AU), Darling Harbour -- 2019 -- 3199-201.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Darling_Harbour_--_2019_--_3199-201.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "darling-harbour-2.jpg",
+      "landmark": "Darling Harbour",
+      "title": "File:Sydney (AU), Darling Harbour -- 2019 -- 3169.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Darling_Harbour_--_2019_--_3169.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "luna-park": [
+    {
+      "file": "luna-park-1.jpg",
+      "landmark": "Luna Park",
+      "title": "File:Luna Park entrance Sydney.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Luna_Park_entrance_Sydney.jpg",
+      "artist": "Tim Goldsmith from Sydney, Australia",
+      "license": "CC BY 2.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "luna-park-2.jpg",
+      "landmark": "Luna Park",
+      "title": "File:Luna park - panoramio (1).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Luna_park_-_panoramio_(1).jpg",
+      "artist": "Maksym Kozlenko",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "qvb": [
+    {
+      "file": "qvb-1.jpg",
+      "landmark": "Queen Victoria Building",
+      "title": "File:Sydney (AU), View from Sydney Tower, Queen Victoria Building -- 2019 -- 3153.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_View_from_Sydney_Tower,_Queen_Victoria_Building_--_2019_--_3153.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "qvb-2.jpg",
+      "landmark": "Queen Victoria Building",
+      "title": "File:Sydney (AU), View from Sydney Tower, Queen Victoria Building -- 2019 -- 3127.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_View_from_Sydney_Tower,_Queen_Victoria_Building_--_2019_--_3127.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "st-marys": [
+    {
+      "file": "st-marys-1.jpg",
+      "landmark": "St Mary's Cathedral",
+      "title": "File:Sydney (AU), St Mary's Cathedral -- 2019 -- 3111.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_St_Mary%27s_Cathedral_--_2019_--_3111.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "st-marys-2.jpg",
+      "landmark": "St Mary's Cathedral",
+      "title": "File:St. Mary's Cathedral, Sydney, west remote view 20230206 1.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:St._Mary%27s_Cathedral,_Sydney,_west_remote_view_20230206_1.jpg",
+      "artist": "DXR",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "botanic-garden": [
+    {
+      "file": "botanic-garden-1.jpg",
+      "landmark": "Royal Botanic Garden",
+      "title": "File:Sydney (AU), Royal Botanic Gardens -- 2019 -- 3082.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Royal_Botanic_Gardens_--_2019_--_3082.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "botanic-garden-2.jpg",
+      "landmark": "Royal Botanic Garden",
+      "title": "File:Sydney (AU), Royal Botanic Gardens -- 2019 -- 3081.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Royal_Botanic_Gardens_--_2019_--_3081.jpg",
+      "artist": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ],
+  "sydney-tower": [
+    {
+      "file": "sydney-tower-1.jpg",
+      "landmark": "Sydney Tower",
+      "title": "File:Sydney Tower Eye, Sydney, Australia (Unsplash r5ibM0gMdIQ).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sydney_Tower_Eye,_Sydney,_Australia_(Unsplash_r5ibM0gMdIQ).jpg",
+      "artist": "Seb Zurcher seb_zr",
+      "license": "CC0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "sydney-tower-2.jpg",
+      "landmark": "Sydney Tower",
+      "title": "File:(1)Sydney Tower-8.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:(1)Sydney_Tower-8.jpg",
+      "artist": "Sardaka",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1068
+    }
+  ],
+  "manly-beach": [
+    {
+      "file": "manly-beach-1.jpg",
+      "landmark": "Manly Beach",
+      "title": "File:Manly Beach.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Manly_Beach.jpg",
+      "artist": "No machine-readable author provided. Enochlau assumed (based on copyright claims).",
+      "license": "CC BY-SA 3.0",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "file": "manly-beach-2.jpg",
+      "landmark": "Manly Beach",
+      "title": "File:Manly Beach 001.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Manly_Beach_001.jpg",
+      "artist": "Photoscenic",
+      "license": "CC BY-SA 4.0",
+      "width": 1600,
+      "height": 1067
+    }
+  ]
+}
