@@ -1141,6 +1141,13 @@
     };
     if (!navigator.serviceWorker.controller) showCache(false);
     navigator.serviceWorker.ready.then(() => showCache(true)).catch(() => {});
+    navigator.serviceWorker.addEventListener("message", (e) => {
+      const d = e.data;
+      if (d && d.type === "PRECACHE" && d.done < d.total && !navigator.serviceWorker.controller) {
+        cachePill.hidden = false;
+        cachePill.textContent = "오프라인 준비 중… " + Math.round(d.done / d.total * 100) + "%";
+      }
+    });
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js").then((reg) => {
         reg.addEventListener("updatefound", () => {
