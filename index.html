@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>시드니 틀린그림찾기</title>
-<meta name="description" content="시드니 명소·맛집·대표 메뉴·기념품 사진으로 즐기는 틀린그림찾기. 오프라인에서도 플레이할 수 있습니다.">
+<title>시드니·대전 틀린그림찾기</title>
+<meta name="description" content="시드니와 대전·KAIST의 명소·맛집·대표 메뉴·기념품 사진으로 즐기는 틀린그림찾기. 오프라인에서도 플레이할 수 있습니다.">
 <meta name="theme-color" content="#0b1b2b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="시드니 틀린그림">
+<meta name="apple-mobile-web-app-title" content="두 도시 틀린그림">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,7 +22,7 @@
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 48 48" width="34" height="34"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 30c8-9 24-9 32 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 30c0-6 5-11 12-11s12 5 12 11" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="34" cy="15" r="3" fill="currentColor"/></svg>
       </span>
-      <span class="brand-text">Sydney<span>틀린그림찾기</span></span>
+      <span class="brand-text">두 도시<span>틀린그림찾기</span></span>
     </a>
     <div class="top-actions">
       <span id="offline-pill" class="pill pill-offline" hidden>오프라인</span>
@@ -40,9 +40,9 @@
     <section id="screen-home" class="screen active" aria-label="홈">
       <div class="hero">
         <div class="hero-copy">
-          <p class="eyebrow">SYDNEY · SPOT THE DIFFERENCE</p>
-          <h1>시드니의 풍경 속에서<br><em>다른 곳</em>을 찾아보세요</h1>
-          <p class="lede">오페라하우스와 본다이 비치부터 해리스 파이, 팀탐, 코알라 인형까지. 시드니 명소·맛집·메뉴·기념품 <strong id="home-count">—</strong>장면마다 숨은 <strong>6개의 차이</strong>를 찾아보세요. 사진 속 사람·물건이 사라지거나, 늘어나거나, 옮겨지거나, 색이 바뀝니다.</p>
+          <p class="eyebrow">SYDNEY → DAEJEON · SPOT THE DIFFERENCE</p>
+          <h1>익숙한 풍경 속에서<br><em>다른 곳</em>을 찾아보세요</h1>
+          <p class="lede">오페라하우스와 본다이 비치, 성심당과 KAIST 오리연못까지. 명소·맛집·메뉴·기념품 <strong id="home-count">—</strong>장면마다 숨은 <strong>6개의 차이</strong>를 찾아보세요. 사진 속 사람·물건이 사라지거나, 늘어나거나, 옮겨지거나, 색이 바뀝니다.</p>
           <div class="hero-actions">
             <button id="btn-continue" class="btn primary lg">이어서 하기</button>
             <button id="btn-levels" class="btn ghost lg">레벨 선택</button>
@@ -96,6 +96,7 @@
           <button id="btn-credits" class="btn small ghost">사진 출처</button>
         </div>
       </div>
+      <div id="season-tabs" class="season-tabs" role="tablist" aria-label="시즌"></div>
       <div id="level-filter" class="chips" role="tablist" aria-label="카테고리"></div>
       <div id="level-grid" class="level-grid"></div>
     </section>

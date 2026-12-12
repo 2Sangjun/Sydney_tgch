@@ -221,6 +221,95 @@ SUBJECTS: list[dict] = [
         "desc": "원주민의 전통 관악기. 속이 빈 나무에 입술을 떨어 연주하고, 점 무늬 그림이 있는 디저리두가 기념품으로 인기예요.",
         "queries": ["Didgeridoo", "Didgeridoo painted"],
     },
+
+    # ── 시즌 2 · 대전 / KAIST ──────────────────────────────────────────────
+    # Free photos of individual Daejeon cafes do not exist, so season 2 opens
+    # with places that do have reusable images. Cafe scenes join later through
+    # tools/fetch_season2.py once their own photos are available.
+    {
+        "slug": "sungsimdang", "season": "daejeon", "category": "eat", "name": "성심당 본점",
+        "en": "Sungsimdang Bakery", "place": "은행동 · 대전 중구 대종로 480",
+        "desc": "1956년에 문을 연 대전 대표 빵집. 튀김소보로와 보문산 메아리가 대표 메뉴이고, 주말에는 줄이 골목까지 이어져요.",
+        "queries": ["Sungsimdang"],
+    },
+    {
+        "slug": "kaist-geese", "season": "daejeon", "category": "landmark", "name": "KAIST 오리연못",
+        "en": "KAIST Duck Pond", "place": "유성구 대학로 291 · KAIST 캠퍼스 안",
+        "desc": "캠퍼스 한가운데 있는 연못. 거위와 오리가 사람을 크게 경계하지 않아서 산책하다 발밑에서 마주치기도 해요.",
+        "queries": ["KAIST geese"],
+    },
+    {
+        "slug": "kaist-campus", "season": "daejeon", "category": "landmark", "name": "KAIST 캠퍼스",
+        "en": "KAIST Campus", "place": "유성구 대학로 291 · 어은동 바로 옆",
+        "desc": "자전거 거치대가 늘어선 캠퍼스 길과 분수 정원. 근처 어은동·궁동에는 학생들이 자주 가는 카페와 식당이 모여 있어요.",
+        "queries": ["KAIST campus"],
+    },
+    {
+        "slug": "hanbit-tower", "season": "daejeon", "category": "landmark", "name": "한빛탑·엑스포과학공원",
+        "en": "Hanbit Tower, Expo Science Park", "place": "유성구 도룡동 · 엑스포과학공원",
+        "desc": "1993년 대전엑스포를 기념해 세운 93m 높이의 탑. 밤에는 탑과 엑스포 다리에 조명이 들어오고, 광장에서는 자전거와 킥보드가 다녀요.",
+        "queries": ["Daejeon Expo Science Park"],
+    },
+    {
+        "slug": "gapcheon", "season": "daejeon", "category": "landmark", "name": "갑천",
+        "en": "Gapcheon Stream", "place": "서구·유성구를 지나는 하천 · 자전거길 연결",
+        "desc": "대전을 가로지르는 하천. 양쪽으로 산책로와 자전거길이 이어져 있고, 해 질 무렵이면 강변을 걷는 사람이 많아요.",
+        "queries": ["Gapcheon Daejeon"],
+    },
+    {
+        "slug": "hanbat-arboretum", "season": "daejeon", "category": "landmark", "name": "한밭수목원",
+        "en": "Hanbat Arboretum", "place": "서구 둔산동 · 대전시청 뒤편",
+        "desc": "도심 한가운데 자리한 수목원. 동원과 서원으로 나뉘고 연못·정자·숲길이 이어져 산책하기 좋아요. 무료로 개방해요.",
+        "queries": ["Hanbat Arboretum"],
+    },
+    {
+        "slug": "gyejoksan", "season": "daejeon", "category": "landmark", "name": "계족산성",
+        "en": "Gyejoksan Mountain Fortress", "place": "동구·대덕구 경계 · 계족산 정상 부근",
+        "desc": "계족산 능선을 따라 쌓은 백제 시대 산성. 성벽을 따라 걷는 길과 맨발로 걷는 황톳길이 함께 유명해요.",
+        "queries": ["Gyejoksan Fortress"],
+    },
+    {
+        "slug": "skyroad", "season": "daejeon", "category": "eat", "name": "으능정이 스카이로드",
+        "en": "Skyroad, Eunhaeng-dong", "place": "중구 은행동 · 으능정이 문화의거리",
+        "desc": "으능정이 문화의거리 위를 덮은 LED 미디어 거리. 밤마다 천장 스크린에 영상이 흐르고, 아래로는 카페와 식당이 늘어서 있어요.",
+        "queries": ["Daejeon Skyroad"],
+    },
+    {
+        "slug": "jungang-market", "season": "daejeon", "category": "eat", "name": "대전 중앙시장",
+        "en": "Daejeon Jungang Market", "place": "동구 중앙로 · 대전역에서 도보 5분",
+        "desc": "대전역 앞에서 이어지는 전통시장. 역전시장과 붙어 있고, 가락국수·칼국수·튀김 같은 서민 음식점이 골목마다 모여 있어요.",
+        "queries": ["Daejeon Jungang Market"],
+    },
+    {
+        "slug": "daejeon-station", "season": "daejeon", "category": "eat", "name": "대전역",
+        "en": "Daejeon Station", "place": "동구 중앙로 215 · KTX·경부선 정차",
+        "desc": "대전의 관문. 역사 안에는 가락국수집과 분식점이 있어 열차를 기다리며 한 그릇 먹는 사람이 많아요. 광장 너머로 트윈타워가 보여요.",
+        "queries": ["Daejeon Station"],
+    },
+    {
+        "slug": "bomunsan", "season": "daejeon", "category": "landmark", "name": "보문산",
+        "en": "Bomunsan Mountain", "place": "중구·대덕구 경계 · 시내 남쪽",
+        "desc": "대전 시내에서 가장 가까운 산. 산성 근처 전망대에 앉으면 도시와 노을이 한눈에 들어와요.",
+        "queries": ["Bomunsan"],
+    },
+    {
+        "slug": "jangtaesan", "season": "daejeon", "category": "landmark", "name": "장태산 메타세쿼이아길",
+        "en": "Jangtaesan Recreational Forest", "place": "서구 장안동 · 대전 서남쪽",
+        "desc": "하늘로 뻗은 메타세쿼이아가 빽빽한 숲길. 여름에는 초록 터널, 가을에는 붉은 터널이 만들어져요.",
+        "queries": ["Jangtaesan"],
+    },
+    {
+        "slug": "yuseong-oncheon", "season": "daejeon", "category": "landmark", "name": "유성온천",
+        "en": "Yuseong Hot Spring", "place": "유성구 봉명동 · 유성온천공원",
+        "desc": "예부터 이름난 온천 지구. 공원 안 족욕장은 무료로 운영되고, 밤에는 나무에 걸린 조명이 켜져요.",
+        "queries": ["Yuseong Foot Spa"],
+    },
+    {
+        "slug": "yurim-park", "season": "daejeon", "category": "landmark", "name": "유림공원",
+        "en": "Yurim Park", "place": "서구 둔산동 · 대전시청 인근",
+        "desc": "둔산동 한복판의 공원. 봄이면 튤립 축제가 열려 형형색색 꽃밭이 펼쳐져요.",
+        "queries": ["Yurim Park"],
+    },
 ]
 
 SUBJECT_BY_SLUG = {s["slug"]: s for s in SUBJECTS}

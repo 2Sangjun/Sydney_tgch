@@ -374,5 +374,197 @@ window.CREDITS = [
   "artist": "Rbreidbrown",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Amateur_Didgeridoo_Player_Using_Bamboo_Instrument.jpg"
+ },
+ {
+  "id": "sungsimdang-1",
+  "landmark": "성심당 본점",
+  "title": "Sungsimdang 2019.jpg",
+  "artist": "Trainholic",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sungsimdang_2019.jpg"
+ },
+ {
+  "id": "sungsimdang-2",
+  "landmark": "성심당 본점",
+  "title": "Sungsimdang display stand.jpg",
+  "artist": "Trainholic",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sungsimdang_display_stand.jpg"
+ },
+ {
+  "id": "kaist-geese-1",
+  "landmark": "KAIST 오리연못",
+  "title": "A flock of geese at KAIST university.jpg",
+  "artist": "Roost",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:A_flock_of_geese_at_KAIST_university.jpg"
+ },
+ {
+  "id": "kaist-geese-2",
+  "landmark": "KAIST 오리연못",
+  "title": "Geese walking sign, KAIST.jpg",
+  "artist": "AhmadElq",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Geese_walking_sign,_KAIST.jpg"
+ },
+ {
+  "id": "kaist-campus-1",
+  "landmark": "KAIST 캠퍼스",
+  "title": "KAIST's campus road.jpg",
+  "artist": "AhmadElq",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:KAIST%27s_campus_road.jpg"
+ },
+ {
+  "id": "kaist-campus-2",
+  "landmark": "KAIST 캠퍼스",
+  "title": "KAIST fountains view.jpg",
+  "artist": "AhmadElq",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:KAIST_fountains_view.jpg"
+ },
+ {
+  "id": "hanbit-tower-1",
+  "landmark": "한빛탑·엑스포과학공원",
+  "title": "Expo Science Park southern plaza to north.jpg",
+  "artist": "Yoo Chung",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Expo_Science_Park_southern_plaza_to_north.jpg"
+ },
+ {
+  "id": "hanbit-tower-2",
+  "landmark": "한빛탑·엑스포과학공원",
+  "title": "Night in Daejeon 05.jpg",
+  "artist": "Bernard Gagnon",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Night_in_Daejeon_05.jpg"
+ },
+ {
+  "id": "gapcheon-1",
+  "landmark": "갑천",
+  "title": "대전광역시 서구 갑천 2025년 겨울 풍경 02.jpg",
+  "artist": "Narubaru7",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C_%EC%84%9C%EA%B5%AC_%EA%B0%91%EC%B2%9C_2025%EB%85%84_%EA%B2%A8%EC%9A%B8_%ED%92%8D%EA%B2%BD_02.jpg"
+ },
+ {
+  "id": "gapcheon-2",
+  "landmark": "갑천",
+  "title": "대전광역시 서구 갑천 2025년 겨울 풍경 01.jpg",
+  "artist": "Narubaru7",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C_%EC%84%9C%EA%B5%AC_%EA%B0%91%EC%B2%9C_2025%EB%85%84_%EA%B2%A8%EC%9A%B8_%ED%92%8D%EA%B2%BD_01.jpg"
+ },
+ {
+  "id": "hanbat-arboretum-1",
+  "landmark": "한밭수목원",
+  "title": "Lydon daejeon-arboretum-lake.jpg",
+  "artist": "Pmlydon",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lydon_daejeon-arboretum-lake.jpg"
+ },
+ {
+  "id": "hanbat-arboretum-2",
+  "landmark": "한밭수목원",
+  "title": "Lydon daejeon-arboretum-lake-2.jpg",
+  "artist": "Pmlydon",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lydon_daejeon-arboretum-lake-2.jpg"
+ },
+ {
+  "id": "gyejoksan-1",
+  "landmark": "계족산성",
+  "title": "Gyejoksan Fortress.jpg",
+  "artist": "Yoo Chung",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gyejoksan_Fortress.jpg"
+ },
+ {
+  "id": "gyejoksan-2",
+  "landmark": "계족산성",
+  "title": "Main gate of Gyejok mountain fortress.jpg",
+  "artist": "Ryuch",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Main_gate_of_Gyejok_mountain_fortress.jpg"
+ },
+ {
+  "id": "skyroad-1",
+  "landmark": "으능정이 스카이로드",
+  "title": "Daejeon Skyroad 1.jpg",
+  "artist": "Alexey82kr",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_Skyroad_1.jpg"
+ },
+ {
+  "id": "skyroad-2",
+  "landmark": "으능정이 스카이로드",
+  "title": "Daejeon Skyroad 2.jpg",
+  "artist": "Alexey82kr",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_Skyroad_2.jpg"
+ },
+ {
+  "id": "jungang-market-1",
+  "landmark": "대전 중앙시장",
+  "title": "Daejeon Jungang Market, Dong-gu 01.jpg",
+  "artist": "대한민국역사박물관 현대사아카이브",
+  "license": "KOGL Type 1",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_Jungang_Market,_Dong-gu_01.jpg"
+ },
+ {
+  "id": "jungang-market-2",
+  "landmark": "대전 중앙시장",
+  "title": "Daejeon Central Railway Market, Daejeon Jungang Market.jpg",
+  "artist": "대한민국역사박물관 현대사아카이브",
+  "license": "KOGL Type 1",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_Central_Railway_Market,_Daejeon_Jungang_Market.jpg"
+ },
+ {
+  "id": "daejeon-station-1",
+  "landmark": "대전역",
+  "title": "Daejeon stn GarakGuksu.jpg",
+  "artist": "Trainholic",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_stn_GarakGuksu.jpg"
+ },
+ {
+  "id": "daejeon-station-2",
+  "landmark": "대전역",
+  "title": "Daejeon Station.jpg",
+  "artist": "Minseong Kim",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_Station.jpg"
+ },
+ {
+  "id": "bomunsan-1",
+  "landmark": "보문산",
+  "title": "Two people viewing sunset from Bomunsan (mountain) Fortress in Daejeon, Korea.jpg",
+  "artist": "Pmlydon",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Two_people_viewing_sunset_from_Bomunsan_(mountain)_Fortress_in_Daejeon,_Korea.jpg"
+ },
+ {
+  "id": "jangtaesan-1",
+  "landmark": "장태산 메타세쿼이아길",
+  "title": "장태산 메타세콰이어길.png",
+  "artist": "김광인",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%EC%9E%A5%ED%83%9C%EC%82%B0_%EB%A9%94%ED%83%80%EC%84%B8%EC%BD%B0%EC%9D%B4%EC%96%B4%EA%B8%B8.png"
+ },
+ {
+  "id": "yuseong-oncheon-1",
+  "landmark": "유성온천",
+  "title": "People take a foot bath at an outdoor public hot spring in Yuseong-gu, Daejeon, Korea.jpg",
+  "artist": "Pmlydon",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:People_take_a_foot_bath_at_an_outdoor_public_hot_spring_in_Yuseong-gu,_Daejeon,_Korea.jpg"
+ },
+ {
+  "id": "yurim-park-1",
+  "landmark": "유림공원",
+  "title": "유림공원의 튤립.jpg",
+  "artist": "Uconhe",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%EC%9C%A0%EB%A6%BC%EA%B3%B5%EC%9B%90%EC%9D%98_%ED%8A%A4%EB%A6%BD.jpg"
  }
 ];

@@ -29,3 +29,5 @@ tools/models/
 tools/contact_sheet.jpg
 tools/level_cache/
 tools/candidates/
+tools/*_sheet.jpg
+tools/qa_*.jpg

@@ -27,6 +27,7 @@
     totalTime: 0,
     lastIndex: 0,
     filter: "all",
+    season: "sydney",
     sound: true,
     motion: false,
     preload: true,
@@ -179,15 +180,72 @@
   /* ── level grid ────────────────────────────────────────── */
   let gridBuilt = false;
 
+  const SEASON_META = {
+    sydney: { label: "시즌 1", sub: "시드니" },
+    daejeon: { label: "시즌 2", sub: "대전 · KAIST" },
+  };
+
+  const SEASON_IDS = LEVELS.reduce((acc, lv) => {
+    const id = seasonOf(lv);
+    if (!acc.includes(id)) acc.push(id);
+    return acc;
+  }, []);
+
+  function seasonOf(lv) {
+    return (lv && lv.season) || "sydney";
+  }
+
+  function activeSeason() {
+    return SEASON_IDS.includes(store.season) ? store.season : (SEASON_IDS[0] || "sydney");
+  }
+
+  function seasonLevels() {
+    const s = activeSeason();
+    return LEVELS.filter((lv) => seasonOf(lv) === s);
+  }
+
+  function renderSeasonTabs() {
+    const box = $("#season-tabs");
+    if (!box) return;
+    box.innerHTML = "";
+    box.hidden = SEASON_IDS.length < 2;
+    if (box.hidden) return;
+    SEASON_IDS.forEach((id) => {
+      const meta = SEASON_META[id] || { label: id, sub: "" };
+      const list = LEVELS.filter((lv) => seasonOf(lv) === id);
+      const done = list.filter((lv) => store.completed[lv.id]).length;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "season-tab" + (activeSeason() === id ? " active" : "");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", activeSeason() === id ? "true" : "false");
+      b.innerHTML =
+        '<span class="season-label">' + escapeHtml(meta.label) + "</span>" +
+        '<span class="season-sub">' + escapeHtml(meta.sub) + "</span>" +
+        "<small>" + done + "/" + list.length + "</small>";
+      b.addEventListener("click", () => {
+        if (activeSeason() === id) return;
+        store.season = id;
+        store.filter = "all";
+        saveStore();
+        renderLevelGrid();
+      });
+      box.appendChild(b);
+    });
+  }
+
   function activeFilter() {
-    return store.filter === "all" || CATEGORIES[store.filter] ? store.filter : "all";
+    const f = store.filter;
+    if (f === "all" || !CATEGORIES[f]) return "all";
+    return seasonLevels().some((lv) => lv.category === f) ? f : "all";
   }
 
   function renderFilter() {
     const box = $("#level-filter");
     box.innerHTML = "";
+    const pool = seasonLevels();
     ["all"].concat(Object.keys(CATEGORIES)).forEach((k) => {
-      const list = k === "all" ? LEVELS : LEVELS.filter((l) => l.category === k);
+      const list = k === "all" ? pool : pool.filter((l) => l.category === k);
       if (!list.length) return;
       const done = list.filter((l) => store.completed[l.id]).length;
       const b = document.createElement("button");
@@ -230,13 +288,16 @@
       grid.appendChild(frag);
       gridBuilt = true;
     }
+    renderSeasonTabs();
     renderFilter();
-    $("#levels-eyebrow").textContent = LEVELS.length + " SCENES";
+    const pool = seasonLevels();
+    $("#levels-eyebrow").textContent = pool.length + " SCENES";
     const f = activeFilter();
+    const season = activeSeason();
     $$(".level-card", grid).forEach((card) => {
       const lv = LEVELS[Number(card.dataset.index)];
       const rec = store.completed[lv.id];
-      card.hidden = !(f === "all" || lv.category === f);
+      card.hidden = seasonOf(lv) !== season || !(f === "all" || lv.category === f);
       const badge = $(".card-badge", card);
       badge.textContent = rec ? "CLEARED" : (CATEGORIES[lv.category] || "");
       badge.classList.toggle("done", !!rec);
@@ -494,6 +555,10 @@
     if (!LEVELS.length) return;
     game.index = clamp(index, 0, LEVELS.length - 1);
     game.level = LEVELS[game.index];
+    if (seasonOf(game.level) !== store.season) {
+      store.season = seasonOf(game.level);
+      saveStore();
+    }
     game.found = new Set();
     game.hints = HINTS_PER_ROUND;
     game.wrong = 0;

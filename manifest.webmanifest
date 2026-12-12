@@ -1,7 +1,7 @@
 {
-  "name": "시드니 틀린그림찾기",
-  "short_name": "시드니 틀린그림",
-  "description": "시드니 명소 24장에서 6개의 차이를 찾는 오프라인 틀린그림찾기. 약 2시간 분량.",
+  "name": "시드니·대전 틀린그림찾기",
+  "short_name": "두 도시 틀린그림",
+  "description": "시드니와 대전·KAIST의 명소·맛집·메뉴 사진에서 6개의 차이를 찾는 오프라인 틀린그림찾기.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./index.html",

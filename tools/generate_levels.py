@@ -52,6 +52,14 @@ SAM_PATH = MODEL_PATH.with_name("fastsam_s.onnx")
 TARGET_W = 1400
 MIN_DIFFS = 4  # rounds with fewer differences are not shipped
 DIFFS_PER_ROUND = 6
+
+# FastSAM happily segments the sky, a river or a whole wall. Editing those reads
+# as a random coloured blob rather than "that object changed", so segments that
+# are huge, near-flat in tone or stretch across the frame are dropped.
+SAM_MAX_FRAC = 0.055
+SAM_MAX_W = 0.42
+SAM_MAX_H = 0.55
+SAM_MIN_TEXTURE = 24.0
 JPEG = [cv2.IMWRITE_JPEG_QUALITY, 84, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 1]
 
 DIFFICULTY = {
@@ -149,6 +157,11 @@ def to_cand(d: Detection, source: str, img: np.ndarray, cfg: dict, tier: dict) -
         return None
     if solidity(d.mask) < tier["solid"]:
         return None
+    if source == "sam":
+        if frac > SAM_MAX_FRAC or bw > SAM_MAX_W * w or bh > SAM_MAX_H * h:
+            return None
+        if float(img[d.mask > 0].std()) < SAM_MIN_TEXTURE:
+            return None
     ring = ring_of(d.mask, 10)
     if ring.sum() < 20:
         return None
@@ -512,8 +525,11 @@ def main(argv: list[str]) -> int:
             src_sig = [photo.stat().st_size, int(photo.stat().st_mtime)]
             cache_file = CACHE_DIR / f"{level_id}.json"
             cached = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else None
-            reuse = (cached and cached.get("src") == src_sig and a_path.exists() and b_path.exists()
-                     and not force and slug not in only)
+            # a level that was rejected for having too few differences keeps its
+            # cache but deliberately has no output files, so do not regenerate it
+            cached_skip = bool(cached) and len(cached.get("diffs", [])) < MIN_DIFFS
+            reuse = (cached and cached.get("src") == src_sig and not force and slug not in only
+                     and ((a_path.exists() and b_path.exists()) or cached_skip))
 
             if reuse:
                 diffs, width, height = cached["diffs"], cached["width"], cached["height"]
@@ -543,6 +559,7 @@ def main(argv: list[str]) -> int:
 
             levels.append({
                 "id": level_id, "slug": slug, "category": subj["category"],
+                "season": subj.get("season", "sydney"),
                 "name": subj["name"], "en": subj["en"], "place": subj["place"], "desc": subj["desc"],
                 "round": rnd, "difficulty": DIFFICULTY[rnd]["label"],
                 "photo": f"assets/levels/{level_id}-a.jpg",
